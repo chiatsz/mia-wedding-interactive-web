@@ -63,7 +63,7 @@
 | :--- | :--- | :--- |
 | 系統初始化 | `ping` / `getPublicSettings` / `getInitialBundle` | 測試連線、讀取婚禮公開設定與初始資料包 |
 | 模組一（禮金） | `getBrideDashboardData` / `getReceptionData` / `recordGift` | 新娘安心儀表板統計、收禮桌名單查詢、防呆寫入禮金 |
-| 模組二（迎賓） | `checkInGuest` / `getBigScreenFeed` | 賓客報到（回傳桌次圖與歡迎詞）、大螢幕即時輪詢資料流 |
+| 模組二（迎賓） | `checkInGuest` / `cheerForTeam` / `getBigScreenFeed` | 賓客報到（客製角色、男／女方陣營、桌次圖與歡迎詞）、男女方聲勢集氣、大螢幕即時資料流 |
 | 模組三（互動） | `completeQuest` / `postWallMessage` / `getQuizStatus` / `submitQuizAnswer` / `hostControlQuiz` | 尋寶任務完成、祝福彈幕牆、快問快答搶答與主持人控制 |
 | 模組四（紀念） | `uploadPhotoBoothImage` / `submitTimeCapsule` | 拍貼合成照上傳 Google Drive 共享相簿、封存一週年時光膠囊 |
 | 後台設定 | `updateWeddingSettings` | 更新新人姓名、婚期、尾款目標金額等設定 |

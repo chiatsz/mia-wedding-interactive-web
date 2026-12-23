@@ -3,31 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>婚禮互動網頁與報到系統</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23B88B58'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='26' fill='%23FFFDF9' font-family='Georgia,serif'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+  <title>張琮岱 ♥ 廖美雅・婚禮互動與報到系統</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23E25A74'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' fill='%23FFFDF9' font-family='Georgia,serif'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <!-- 開源可愛手繪感字體：粉圓體 (Huninn) + 霞鶩文楷繁體 (LXGW WenKai TC) + 手繪英文 (Caveat) -->
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Huninn&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- 漂浮婚禮花瓣與閃耀愛心裝飾層 -->
+  <div id="weddingPetals" class="wedding-petals" aria-hidden="true"></div>
+  <!-- 慶祝彩帶噴發畫布 -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
   <!-- 頂部角色切換列 -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-mark">
-        <div class="monogram-seal" id="brandMonogram">Z&amp;Y</div>
+        <div class="monogram-seal" id="brandMonogram">岱♥雅</div>
         <div class="brand-text">
-          <div class="brand-title" id="brandCouple">林子軒 &amp; 陳語彤</div>
-          <div class="brand-sub" id="brandVenue">婚禮互動與報到系統</div>
+          <div class="brand-title" id="brandCouple">張琮岱 &amp; 廖美雅</div>
+          <div class="brand-sub" id="brandVenue">幸福婚禮互動與報到系統</div>
         </div>
       </div>
 
       <nav class="role-switcher" aria-label="系統視角切換">
-        <button class="role-btn active" data-view="guest" id="nav-guest">賓客互動</button>
-        <button class="role-btn" data-view="screen" id="nav-screen">紅毯大螢幕</button>
-        <button class="role-btn" data-view="reception" id="nav-reception">收禮桌</button>
-        <button class="role-btn" data-view="bride" id="nav-bride">新娘儀表板</button>
-        <button class="role-btn" data-view="admin" id="nav-admin">主持人後台</button>
+        <button class="role-btn active" data-view="guest" id="nav-guest">🎀 賓客互動</button>
+        <button class="role-btn" data-view="screen" id="nav-screen">✨ 紅毯大螢幕</button>
+        <button class="role-btn" data-view="reception" id="nav-reception">🧧 收禮桌</button>
+        <button class="role-btn" data-view="bride" id="nav-bride">👰 新娘儀表板</button>
+        <button class="role-btn" data-view="admin" id="nav-admin">🎤 主持人後台</button>
         <span class="env-badge" id="envBadge">連線中</span>
       </nav>
     </div>
@@ -39,11 +45,11 @@
   <!-- 賓客端手機底部導覽列 -->
   <nav id="guestBottomNav" class="guest-tabs hidden" aria-label="賓客功能選單">
     <button class="guest-tab-btn active" data-tab="seat"><span class="tab-ico">🗺️</span><span>座位</span></button>
-    <button class="guest-tab-btn" data-tab="quests"><span class="tab-ico">🧭</span><span>闖關</span></button>
-    <button class="guest-tab-btn" data-tab="wall"><span class="tab-ico">💬</span><span>留言牆</span></button>
+    <button class="guest-tab-btn" data-tab="quests"><span class="tab-ico">🔥</span><span>比拚闖關</span></button>
+    <button class="guest-tab-btn" data-tab="wall"><span class="tab-ico">💌</span><span>祝福牆</span></button>
     <button class="guest-tab-btn" data-tab="quiz"><span class="tab-ico">⚡</span><span>快答</span></button>
     <button class="guest-tab-btn" data-tab="booth"><span class="tab-ico">📸</span><span>拍貼機</span></button>
-    <button class="guest-tab-btn" data-tab="capsule"><span class="tab-ico">💌</span><span>時光膠囊</span></button>
+    <button class="guest-tab-btn" data-tab="capsule"><span class="tab-ico">🕰️</span><span>時光膠囊</span></button>
   </nav>
 
   <!-- 共用彈窗（防呆確認 / 任務提交 / 密碼） -->
@@ -57,7 +63,7 @@
   <!-- Toast 通知 -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <!-- GAS 注入參數（本地模式時會自動安全降級） -->
+  <!-- GAS 注入參數（本地與 GitHub Pages 模式會自動安全降級） -->
   <script>
     window.__WEDDING_BOOT__ = {
       initialView: "guest",

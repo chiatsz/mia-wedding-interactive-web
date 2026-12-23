@@ -78,7 +78,7 @@ function doGet(e) {
     template.appUrl = getWebAppUrl_();
 
     const settings = getPublicSettings();
-    const pageTitle = (settings.coupleNames || '林子軒 & 陳語彤') + ' 婚禮互動與報到系統';
+    const pageTitle = (settings.coupleNames || '張琮岱 & 廖美雅') + ' 婚禮互動與報到系統';
 
     return template
       .evaluate()
@@ -135,6 +135,8 @@ function dispatchApiAction_(action, payload) {
       return recordGift(payload || {});
     case 'checkInGuest':
       return checkInGuest(payload || {});
+    case 'cheerForTeam':
+      return cheerForTeam(payload || {});
     case 'getBigScreenFeed':
       return getBigScreenFeed();
     case 'completeQuest':
@@ -198,15 +200,19 @@ function setupWeddingWorkbook() {
       name: SHEETS.SETTINGS,
       headers: ['Key', 'Value', 'Description'],
       rows: [
-        ['coupleNames', '林子軒 & 陳語彤', '新人姓名顯示'],
-        ['coupleMonogram', 'Z & Y', '婚禮縮寫徽章'],
+        ['coupleNames', '張琮岱 & 廖美雅', '新人姓名顯示'],
+        ['coupleMonogram', '岱♥雅', '婚禮縮寫徽章'],
+        ['groomName', '張琮岱', '新郎姓名'],
+        ['brideName', '廖美雅', '新娘姓名'],
         ['weddingDate', weddingDate, '婚禮日期 (YYYY-MM-DD)'],
         ['anniversaryDate', anniversaryDate, '一週年時光膠囊自動寄信日 (YYYY-MM-DD)'],
-        ['venueName', '台北君悅酒店・凱悅廳', '婚宴場地名稱'],
+        ['venueName', '幸福花苑宴會廳', '婚宴場地名稱'],
         ['targetGiftAmount', '680000', '尾款目標金額（新台幣）'],
         ['bridePassword', '5201314', '新娘安心儀表板密碼'],
         ['receptionPassword', '8888', '收禮桌人員密碼'],
         ['adminPassword', 'admin2026', '主持人與後台密碼'],
+        ['groomCheers', '180', '男方親友（琮岱戰隊）集氣聲勢分數'],
+        ['brideCheers', '160', '女方親友（美雅戰隊）集氣聲勢分數'],
         ['coupleEmail', Session.getActiveUser().getEmail() || 'couple@example.com', '一週年時光膠囊收件信箱（多組以逗號分隔）'],
         ['driveFolderId', '', '共享拍貼相簿的 Google Drive 資料夾 ID（留空自動建立）'],
         ['driveFolderUrl', '', '共享拍貼相簿的 Google Drive 公開連結']
@@ -216,29 +222,29 @@ function setupWeddingWorkbook() {
       name: SHEETS.TABLES,
       headers: ['TableId', 'TableName', 'Zone', 'PosX', 'PosY', 'Seats', 'WelcomeMessage'],
       rows: [
-        ['T0', '主桌', '中央前方', 50, 22, 12, '最親愛的家人們，謝謝您們一路以來的栽培與祝福，今天有您們在身邊是我們最大的幸福！'],
-        ['T1', '摯友青春桌', '左側前排', 22, 40, 10, '大學同窗們！從宿舍宵夜吃到今天喝喜酒，今晚不醉不歸，記得多拍幾張拍貼留念！'],
-        ['T2', '新娘閨蜜桌', '右側前排', 78, 40, 10, '我最愛的姊妹們，謝謝妳們陪我挑婚紗、聽我碎念，今天妳們都是全場最美！'],
-        ['T3', '設計研發戰友桌', '左側中排', 22, 60, 10, '感謝各位神隊友在籌備婚禮期間罩著進度，今天完全不用開會，安心享受大餐！'],
-        ['T4', '新郎球友熱血桌', '右側中排', 78, 60, 10, '週六早上七點的球場兄弟們，今天不用跑快攻，但快問快答一定要拿第一名！'],
-        ['T5', '旅行同好桌', '左側後排', 22, 80, 10, '一起看過極光、追過櫻花的旅伴們，我們人生的新旅程今天正式啟航，謝謝你們見證！'],
+        ['T0', '主桌', '中央前方', 50, 22, 12, '最親愛的家人們，謝謝您們一路以來的栽培與祝福，今天有您們見證琮岱與美雅的幸福，是我們最珍貴的禮物！'],
+        ['T1', '琮岱摯友桌', '左側前排', 22, 40, 10, '琮岱的大學同窗與麻吉們！從宿舍宵夜吃到今天喝喜酒，今晚不醉不歸，記得幫男方親友衝聲勢！'],
+        ['T2', '美雅閨蜜桌', '右側前排', 78, 40, 10, '美雅最愛的姊妹們！謝謝妳們陪我挑婚紗、聽我碎念，今天妳們都是全場最美，快幫女方戰隊集氣！'],
+        ['T3', '設計研發戰友桌', '左側中排', 22, 60, 10, '感謝各位神隊友在籌備婚禮期間罩著進度，今天完全不用開會，安心享受大餐與遊戲！'],
+        ['T4', '新郎球友熱血桌', '右側中排', 78, 60, 10, '週六早上七點的球場兄弟們，今天不用跑快攻，但快問快答跟聲勢大比拚一定要拿第一名！'],
+        ['T5', '旅行同好桌', '左側後排', 22, 80, 10, '一起看過極光、追過櫻花的旅伴們，我們人生的新旅程今天正式啟航，謝謝你們來祝福！'],
         ['T6', '家族歡聚桌', '右側後排', 78, 80, 10, '親愛的叔叔阿姨與表兄弟姊妹們，好久不見！歡迎盡情享用佳餚，等下敬酒見！']
       ]
     },
     {
       name: SHEETS.GUESTS,
-      headers: ['GuestId', 'Name', 'PhoneLast3', 'TableId', 'Title', 'Avatar', 'CheckedIn', 'CheckInTime', 'Points', 'Badges', 'Note'],
+      headers: ['GuestId', 'Name', 'PhoneLast3', 'TableId', 'Side', 'Title', 'Avatar', 'CheckedIn', 'CheckInTime', 'Points', 'Badges', 'Note'],
       rows: [
-        ['G001', '張志明', '318', 'T1', '新郎大學室友', 'shiba', false, '', 150, '初來乍到', '吃素'],
-        ['G002', '林佳穎', '902', 'T2', '新娘頭號閨蜜', 'cat', true, new Date().toISOString(), 420, '初來乍到,社群達人', ''],
-        ['G003', '王大衛', '455', 'T3', '神隊友工程師', 'penguin', true, new Date().toISOString(), 310, '初來乍到', ''],
-        ['G004', '陳雅婷', '771', 'T2', '伴娘團軍師', 'bunny', true, new Date().toISOString(), 530, '初來乍到,尋寶獵人', ''],
-        ['G005', '黃柏翰', '209', 'T4', '三分球神射手', 'bear', false, '', 0, '', '攜伴1位'],
-        ['G006', '吳佩珊', '614', 'T1', '社團學姊', 'fox', true, new Date().toISOString(), 260, '初來乍到', '需兒童椅'],
-        ['G007', '周子豪', '883', 'T5', '冰島旅伴攝影師', 'shiba', false, '', 0, '', ''],
-        ['G008', '蔡宜蓁', '126', 'T3', '設計總監', 'cat', false, '', 0, '', ''],
-        ['G009', '許家豪', '540', 'T4', '籃球隊長', 'bear', false, '', 0, '', ''],
-        ['G010', '鄭曉嵐', '397', 'T6', '表妹小幫手', 'bunny', true, new Date().toISOString(), 180, '初來乍到', '']
+        ['G001', '張志明', '318', 'T1', 'groom', '新郎大學室友', 'shiba|crown|sparkle|bowtie|sky', false, '', 150, '初來乍到', '吃素'],
+        ['G002', '林佳穎', '902', 'T2', 'bride', '新娘頭號閨蜜', 'cat|flowerCrown|hearts|pearl|rose', true, new Date().toISOString(), 420, '初來乍到,祝福大使', ''],
+        ['G003', '王大衛', '455', 'T3', 'groom', '神隊友工程師', 'penguin|partyHat|sunglasses|champagne|mint', true, new Date().toISOString(), 310, '初來乍到', ''],
+        ['G004', '陳雅婷', '771', 'T2', 'bride', '伴娘團軍師', 'bunny|heartBand|smile|bouquet|peach', true, new Date().toISOString(), 530, '初來乍到,鷹眼偵探', ''],
+        ['G005', '黃柏翰', '209', 'T4', 'groom', '三分球神射手', 'bear|beret|glasses|bowtie|gold', false, '', 0, '', '攜伴1位'],
+        ['G006', '吳佩珊', '614', 'T1', 'bride', '社團學姊', 'fox|crown|sparkle|pearl|rose', true, new Date().toISOString(), 260, '初來乍到', '需兒童椅'],
+        ['G007', '周子豪', '883', 'T5', 'groom', '冰島旅伴攝影師', 'shiba|beret|sunglasses|champagne|sky', false, '', 0, '', ''],
+        ['G008', '蔡宜蓁', '126', 'T3', 'bride', '美雅設計夥伴', 'cat|flowerCrown|smile|bouquet|peach', false, '', 0, '', ''],
+        ['G009', '許家豪', '540', 'T4', 'groom', '籃球隊長', 'bear|partyHat|sparkle|bowtie|gold', false, '', 0, '', ''],
+        ['G010', '鄭曉嵐', '397', 'T6', 'bride', '表妹小幫手', 'bunny|heartBand|hearts|pearl|rose', true, new Date().toISOString(), 180, '初來乍到', '']
       ]
     },
     {
@@ -275,19 +281,19 @@ function setupWeddingWorkbook() {
       name: SHEETS.MESSAGES,
       headers: ['MsgId', 'Timestamp', 'GuestId', 'GuestName', 'TableName', 'Content', 'PhotoUrl', 'Approved'],
       rows: [
-        ['M-101', new Date(Date.now() - 1600000).toISOString(), 'G002', '林佳穎', '新娘閨蜜桌', '語彤今天美到發光！子軒要一輩子寵愛她喔！💕', '', true],
-        ['M-102', new Date(Date.now() - 1100000).toISOString(), 'G003', '王大衛', '設計研發戰友桌', '恭喜兩位正式部署人生 2.0，永無 Bug！🥂', '', true],
-        ['M-103', new Date(Date.now() - 500000).toISOString(), 'G004', '陳雅婷', '新娘閨蜜桌', '從伴娘席看你們交換誓詞真的太感動了，早生貴子！✨', '', true]
+        ['M-101', new Date(Date.now() - 1600000).toISOString(), 'G002', '林佳穎', '美雅閨蜜桌', '美雅今天美到發光！琮岱要一輩子寵愛她喔！💕', '', true],
+        ['M-102', new Date(Date.now() - 1100000).toISOString(), 'G003', '王大衛', '設計研發戰友桌', '恭喜琮岱跟美雅正式部署人生 2.0，幸福永無 Bug！🥂', '', true],
+        ['M-103', new Date(Date.now() - 500000).toISOString(), 'G004', '陳雅婷', '美雅閨蜜桌', '從伴娘席看你們交換誓詞真的太感動了，百年好合！✨', '', true]
       ]
     },
     {
       name: SHEETS.QUIZ_QUESTIONS,
       headers: ['QuestionIndex', 'Question', 'OptionA', 'OptionB', 'OptionC', 'OptionD', 'CorrectIndex', 'TimeLimitSec', 'Story'],
       rows: [
-        [1, '子軒和語彤第一次單獨約會是在哪裡？', '陽明山看夜景', '信義區獨立書店咖啡廳', '淡水老街吃阿給', '台南牛肉湯排隊現場', 1, 20, '兩人在咖啡廳原本約下午兩點，結果聊到打烊還捨不得走！'],
-        [2, '去日本自由行時，子軒在京都做出哪件讓語彤笑到流淚的事？', '把抹茶粉當芥末', '搭錯新幹線去到岡山', '對著小鹿鞠躬被追了三條街', '行李箱密碼忘記在車站開鎖', 2, 20, '原本想紳士地跟小鹿打招呼，結果口袋裡的鹿仙貝直接暴露！'],
-        [3, '兩人吵架時，通常是誰先開口破冰求和？', '子軒端出珍珠奶茶', '語彤傳超可愛貓咪貼圖', '剪刀石頭布決定', '通常五分鐘就忘記在吵什麼', 0, 20, '沒有一杯微糖微冰珍奶解決不了的事，如果有，就再加一份雞排！'],
-        [4, '子軒求婚那天，戒指原本藏在什麼意想不到的地方？', '提拉米蘇蛋糕裡', '相機鏡頭蓋裡面', '露營帳篷的星光燈串裡', '語彤最愛的小說書頁挖空處', 2, 20, '在宜蘭滿天星空的營地裡，一拉開燈串，戒盒就閃閃發亮地垂了下來！']
+        [1, '張琮岱和廖美雅第一次單獨約會是在哪裡？', '陽明山看夜景', '信義區獨立書店咖啡廳', '淡水老街吃阿給', '台南牛肉湯排隊現場', 1, 20, '兩人在咖啡廳原本約下午兩點，結果聊到打烊還捨不得走！'],
+        [2, '去日本自由行時，琮岱在京都做出哪件讓美雅笑到流淚的事？', '把抹茶粉當芥末', '搭錯新幹線去到岡山', '對著小鹿鞠躬被追了三條街', '行李箱密碼忘記在車站開鎖', 2, 20, '原本想紳士地跟小鹿打招呼，結果口袋裡的鹿仙貝直接暴露！'],
+        [3, '兩人吵架時，通常是誰先開口破冰求和？', '琮岱端出微糖微冰珍奶', '美雅傳超可愛貓咪貼圖', '剪刀石頭布決定', '通常五分鐘就忘記在吵什麼', 0, 20, '沒有一杯珍奶解決不了的事，如果有，就再加一份雞排！'],
+        [4, '琮岱求婚那天，戒指原本藏在什麼意想不到的地方？', '提拉米蘇蛋糕裡', '相機鏡頭蓋裡面', '露營帳篷的星光燈串裡', '美雅最愛的小說書頁挖空處', 2, 20, '在宜蘭滿天星空的營地裡，一拉開燈串，戒盒就閃閃發亮地垂了下來！']
       ]
     },
     {
@@ -395,11 +401,13 @@ function setupTimeCapsuleTrigger() {
 function getPublicSettings() {
   const map = getSettingsMap_();
   return {
-    coupleNames: map.coupleNames || '林子軒 & 陳語彤',
-    coupleMonogram: map.coupleMonogram || 'Z & Y',
+    coupleNames: map.coupleNames || '張琮岱 & 廖美雅',
+    coupleMonogram: map.coupleMonogram || '岱♥雅',
+    groomName: map.groomName || '張琮岱',
+    brideName: map.brideName || '廖美雅',
     weddingDate: map.weddingDate || '',
     anniversaryDate: map.anniversaryDate || '',
-    venueName: map.venueName || '台北君悅酒店・凱悅廳',
+    venueName: map.venueName || '幸福花苑宴會廳',
     targetGiftAmount: Number(map.targetGiftAmount || 680000),
     driveFolderUrl: map.driveFolderUrl || '',
     webAppUrl: getWebAppUrl_()
@@ -407,6 +415,7 @@ function getPublicSettings() {
 }
 
 function getInitialBundle(guestId) {
+  const settingsMap = getSettingsMap_();
   const settings = getPublicSettings();
   const tables = readTableObjects_(SHEETS.TABLES);
   const guests = readTableObjects_(SHEETS.GUESTS);
@@ -433,6 +442,7 @@ function getInitialBundle(guestId) {
     messages: messages.slice(-60).reverse(),
     photos: photos.slice(-30).reverse(),
     leaderboard: buildLeaderboard_(guests),
+    teamBattle: buildTeamBattle_(guests, settingsMap),
     quiz: quiz,
     timeCapsuleCount: readTableObjects_(SHEETS.TIME_CAPSULES).length
   };
@@ -595,7 +605,8 @@ function checkInGuest(payload) {
   const guestId = String(payload.guestId || '').trim();
   const guestName = String(payload.guestName || '').trim();
   const title = String(payload.title || '婚禮貴賓').trim();
-  const avatar = String(payload.avatar || 'shiba').trim();
+  const avatar = String(payload.avatar || 'shiba|crown|sparkle|bowtie|rose').trim();
+  const side = String(payload.side || 'groom').trim() === 'bride' ? 'bride' : 'groom';
 
   if (!guestId && !guestName) {
     throw new Error('請選擇您的姓名或輸入賓客名稱');
@@ -623,22 +634,24 @@ function checkInGuest(payload) {
     let finalGuestId = guestId;
 
     if (targetRowIdx === -1) {
-      // 現場臨時報到賓客，自動建立資料
+      // 現場臨時報到賓客，自動建立資料（依表頭順序組裝以相容舊表）
       finalGuestId = 'G' + String(data.length + 100).slice(-3);
       const defaultTable = payload.tableId || 'T6';
-      const newRow = [
-        finalGuestId,
-        guestName,
-        String(payload.phoneLast3 || ''),
-        defaultTable,
-        title,
-        avatar,
-        true,
-        nowIso,
-        50,
-        '初來乍到',
-        '現場報到'
-      ];
+      const newObj = {
+        GuestId: finalGuestId,
+        Name: guestName,
+        PhoneLast3: String(payload.phoneLast3 || ''),
+        TableId: defaultTable,
+        Side: side,
+        Title: title,
+        Avatar: avatar,
+        CheckedIn: true,
+        CheckInTime: nowIso,
+        Points: 50,
+        Badges: '初來乍到',
+        Note: '現場報到'
+      };
+      const newRow = headers.map(function (h) { return newObj[h] !== undefined ? newObj[h] : ''; });
       sheet.appendRow(newRow);
     } else {
       const rowNum = targetRowIdx + 1;
@@ -648,6 +661,7 @@ function checkInGuest(payload) {
       const updatedPoints = alreadyCheckedIn ? currentPoints : currentPoints + 50;
       const updatedBadges = addBadge_(currentBadges, '初來乍到');
 
+      if (col.Side !== undefined) sheet.getRange(rowNum, col.Side + 1).setValue(side);
       sheet.getRange(rowNum, col.Title + 1).setValue(title);
       sheet.getRange(rowNum, col.Avatar + 1).setValue(avatar);
       sheet.getRange(rowNum, col.CheckedIn + 1).setValue(true);
@@ -662,9 +676,39 @@ function checkInGuest(payload) {
 }
 
 /**
- * 供紅毯大螢幕輪詢的即時資料流（報到歡迎動畫 + 彈幕祝福牆 + 排行榜 + 快問快答）
+ * 男女方親友聲勢大比拚：集氣應援 (+10 陣營聲勢)
+ */
+function cheerForTeam(payload) {
+  const side = String(payload.side || 'groom') === 'bride' ? 'bride' : 'groom';
+  const amount = Math.min(50, Math.max(5, Number(payload.amount || 10)));
+  const guestId = String(payload.guestId || '').trim();
+
+  return withLock_(function () {
+    const key = side === 'bride' ? 'brideCheers' : 'groomCheers';
+    const map = getSettingsMap_();
+    const nextVal = Number(map[key] || 0) + amount;
+    setSettingValue_(key, String(nextVal));
+
+    if (guestId) {
+      addPointsAndBadgeToGuest_(guestId, 5, side === 'bride' ? '女方應援團' : '男方應援團');
+    }
+
+    const guests = readTableObjects_(SHEETS.GUESTS);
+    const updatedMap = getSettingsMap_();
+    return {
+      ok: true,
+      side: side,
+      added: amount,
+      teamBattle: buildTeamBattle_(guests, updatedMap)
+    };
+  });
+}
+
+/**
+ * 供紅毯大螢幕輪詢的即時資料流（報到歡迎動畫 + 彈幕祝福牆 + 排行榜 + 男女方聲勢大比拚 + 快問快答）
  */
 function getBigScreenFeed() {
+  const settingsMap = getSettingsMap_();
   const settings = getPublicSettings();
   const guests = readTableObjects_(SHEETS.GUESTS);
   const tables = readTableObjects_(SHEETS.TABLES);
@@ -682,8 +726,9 @@ function getBigScreenFeed() {
       return {
         GuestId: g.GuestId,
         Name: g.Name,
+        Side: String(g.Side || 'groom') === 'bride' ? 'bride' : 'groom',
         Title: g.Title || '婚禮貴賓',
-        Avatar: g.Avatar || 'shiba',
+        Avatar: g.Avatar || 'shiba|crown|sparkle|bowtie|rose',
         TableId: g.TableId,
         TableName: tableNameMap[g.TableId] || g.TableId,
         CheckInTime: String(g.CheckInTime)
@@ -701,6 +746,7 @@ function getBigScreenFeed() {
     recentCheckIns: recentCheckIns,
     messages: messages.slice(-40).reverse(),
     leaderboard: buildLeaderboard_(guests).slice(0, 10),
+    teamBattle: buildTeamBattle_(guests, settingsMap),
     photos: photos.slice(-16).reverse(),
     quiz: getQuizStatus(''),
     serverTimeMs: Date.now()
@@ -1287,8 +1333,9 @@ function sanitizeGuestPublic_(g) {
     Name: g.Name,
     PhoneLast3: String(g.PhoneLast3 || ''),
     TableId: g.TableId,
+    Side: String(g.Side || 'groom') === 'bride' ? 'bride' : 'groom',
     Title: g.Title || '婚禮貴賓',
-    Avatar: g.Avatar || 'shiba',
+    Avatar: g.Avatar || 'shiba|crown|sparkle|bowtie|rose',
     CheckedIn: toBool_(g.CheckedIn),
     CheckInTime: g.CheckInTime || '',
     Points: Number(g.Points || 0),
@@ -1301,6 +1348,60 @@ function buildLeaderboard_(guests) {
     .map(sanitizeGuestPublic_)
     .filter(function (g) { return g.Points > 0 || g.CheckedIn; })
     .sort(function (a, b) { return b.Points - a.Points; });
+}
+
+function buildTeamBattle_(guests, settingsMap) {
+  const pub = guests.map(sanitizeGuestPublic_);
+  const groomList = pub.filter(function (g) { return g.Side !== 'bride'; });
+  const brideList = pub.filter(function (g) { return g.Side === 'bride'; });
+
+  const sumPoints = function (arr) {
+    return arr.reduce(function (s, g) { return s + Number(g.Points || 0); }, 0);
+  };
+  const checkedCount = function (arr) {
+    return arr.filter(function (g) { return g.CheckedIn; }).length;
+  };
+  const topGuest = function (arr) {
+    const sorted = arr.slice().sort(function (a, b) { return b.Points - a.Points; });
+    return sorted[0] ? { Name: sorted[0].Name, Avatar: sorted[0].Avatar, Points: sorted[0].Points } : null;
+  };
+
+  const groomCheers = Number((settingsMap && settingsMap.groomCheers) || 180);
+  const brideCheers = Number((settingsMap && settingsMap.brideCheers) || 160);
+  const groomChecked = checkedCount(groomList);
+  const brideChecked = checkedCount(brideList);
+  const groomQuestPts = sumPoints(groomList);
+  const brideQuestPts = sumPoints(brideList);
+
+  const groomTotal = groomQuestPts + groomCheers + groomChecked * 100;
+  const brideTotal = brideQuestPts + brideCheers + brideChecked * 100;
+  const grandTotal = Math.max(1, groomTotal + brideTotal);
+  const groomPct = Math.round((groomTotal / grandTotal) * 100);
+  const bridePct = 100 - groomPct;
+
+  return {
+    groomName: (settingsMap && settingsMap.groomName) || '張琮岱',
+    brideName: (settingsMap && settingsMap.brideName) || '廖美雅',
+    leading: groomTotal > brideTotal ? 'groom' : brideTotal > groomTotal ? 'bride' : 'tie',
+    groom: {
+      totalScore: groomTotal,
+      percent: groomPct,
+      checkedInCount: groomChecked,
+      totalMembers: groomList.length,
+      questPoints: groomQuestPts,
+      cheerPoints: groomCheers,
+      mvp: topGuest(groomList)
+    },
+    bride: {
+      totalScore: brideTotal,
+      percent: bridePct,
+      checkedInCount: brideChecked,
+      totalMembers: brideList.length,
+      questPoints: brideQuestPts,
+      cheerPoints: brideCheers,
+      mvp: topGuest(brideList)
+    }
+  };
 }
 
 function saveBase64ToDrive_(dataUrl, fileName) {
