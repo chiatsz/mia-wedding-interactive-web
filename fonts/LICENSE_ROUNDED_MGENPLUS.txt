@@ -1,0 +1,10 @@
+Rounded Mgen+ (ラウンデッド ムゲンプラス)
+====================================================================
+Source: 自家製フォント工房 (http://jikasei.me/font/rounded-mgenplus/)
+License: SIL Open Font License, Version 1.1 (OFL-1.1)
+
+Copyright Notice:
+- Rounded Mgen+ is created by 自家製フォント工房 based on M+ OUTLINE FONTS
+  (M+ FONTS PROJECT) and Source Han Sans / Noto Sans CJK (Adobe).
+- Distributed under the SIL Open Font License 1.1:
+  https://openfontlicense.org/open-font-license-official-text/

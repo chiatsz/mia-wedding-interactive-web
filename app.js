@@ -5,32 +5,32 @@
   // 1. 手繪花卉裝飾 + 慶祝彩帶 + 漂浮婚禮花瓣
   // ==========================================================================
   const FLORAL_SVG = `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 108 C22 72, 46 38, 106 14" stroke="#6FA384" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0"/>
-    <ellipse cx="38" cy="64" rx="14" ry="7" transform="rotate(-38 38 64)" fill="#88BA9C" opacity="0.8"/>
-    <ellipse cx="66" cy="36" rx="13" ry="6.5" transform="rotate(-18 66 36)" fill="#88BA9C" opacity="0.8"/>
-    <ellipse cx="22" cy="86" rx="11" ry="6" transform="rotate(-55 22 86)" fill="#A1CCA8" opacity="0.85"/>
-    <circle cx="30" cy="34" r="14" fill="#F9B5C4"/>
-    <circle cx="30" cy="34" r="8" fill="#E25A74"/>
-    <circle cx="30" cy="34" r="3" fill="#FFE6A8"/>
-    <circle cx="58" cy="22" r="10" fill="#FFD3DD"/>
-    <circle cx="58" cy="22" r="5" fill="#F27993"/>
-    <circle cx="20" cy="60" r="9" fill="#FFE6B5"/>
-    <circle cx="20" cy="60" r="4.5" fill="#E6A94D"/>
-    <circle cx="84" cy="18" r="5" fill="#F4C77B"/>
-    <circle cx="48" cy="48" r="4" fill="#F79BB0"/>
+    <path d="M12 108 C22 72, 46 38, 106 14" stroke="#90ABA1" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="38" cy="64" rx="14" ry="6.8" transform="rotate(-38 38 64)" fill="#A7C0B6" opacity="0.82"/>
+    <ellipse cx="66" cy="36" rx="13" ry="6.2" transform="rotate(-18 66 36)" fill="#B6C9DA" opacity="0.85"/>
+    <ellipse cx="22" cy="86" rx="11" ry="5.8" transform="rotate(-55 22 86)" fill="#B7CCC3" opacity="0.82"/>
+    <circle cx="30" cy="34" r="14" fill="#E9CBD3"/>
+    <circle cx="30" cy="34" r="8" fill="#C993A0"/>
+    <circle cx="30" cy="34" r="3" fill="#F2E2CC"/>
+    <circle cx="58" cy="22" r="10.5" fill="#CFE0EE"/>
+    <circle cx="58" cy="22" r="5.2" fill="#89A7C2"/>
+    <circle cx="20" cy="60" r="9" fill="#DCE7F1"/>
+    <circle cx="20" cy="60" r="4.5" fill="#9BB6CE"/>
+    <circle cx="84" cy="18" r="5" fill="#E5D4BE"/>
+    <circle cx="48" cy="48" r="4.2" fill="#DFB8C2"/>
   </svg>`;
 
   function initWeddingPetals() {
     const host = document.getElementById('weddingPetals');
     if (!host || host.childElementCount > 0) return;
-    const icons = ['🌸', '✿', '💛', '✨', '🩷', '🌷'];
+    const icons = ['🌸', '🩵', '✿', '✨', '🤍', '🫧'];
     for (let i = 0; i < 16; i++) {
       const el = document.createElement('span');
       el.className = 'petal';
       el.textContent = icons[i % icons.length];
       el.style.left = (Math.random() * 96) + '%';
-      el.style.fontSize = (13 + Math.random() * 11) + 'px';
-      el.style.animationDuration = (10 + Math.random() * 11) + 's';
+      el.style.fontSize = (13 + Math.random() * 10) + 'px';
+      el.style.animationDuration = (11 + Math.random() * 11) + 's';
       el.style.animationDelay = (-Math.random() * 16) + 's';
       host.appendChild(el);
     }
@@ -42,7 +42,7 @@
     const ctx = canvas.getContext('2d');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    const colors = ['#E25A74', '#F8C471', '#FF9BB0', '#5EA2F5', '#76C7A0', '#FFE394'];
+    const colors = ['#C993A0', '#89A7C2', '#E4BEC7', '#BFD4E6', '#C8AD8D', '#9BBBAE'];
     const parts = Array.from({ length: count || 42 }, () => ({
       x: canvas.width * (0.25 + Math.random() * 0.5),
       y: canvas.height * 0.36,
@@ -1152,7 +1152,7 @@
 
     root.innerHTML = `
       <div class="stack-md">
-        <section class="card" style="background:linear-gradient(145deg,#FFFDFE,#FFEFF3 60%,#FFF6E8);">
+        <section class="card" style="background:linear-gradient(135deg,#FCF9FA,#F6E9ED 52%,#EBF2F8);">
           <div class="row-between" style="flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:14px;">
               <div style="width:66px;height:66px;flex-shrink:0;" class="float-gentle">${getAvatarSvg(guest.Avatar)}</div>
@@ -1190,18 +1190,18 @@
           <div class="row-between">
             <div>
               <h2 class="section-title">🗺️ 數位座位平面圖</h2>
-              <p class="section-desc">粉金脈衝光圈就是您的桌次，點擊任意桌次可查看同桌好友</p>
+              <p class="section-desc">粉藍脈衝光圈就是您的桌次，點擊任意桌次可查看同桌好友</p>
             </div>
             <span class="tag tag-rose">${esc(inspected.TableId)} ${esc(inspected.TableName)}</span>
           </div>
 
           <div class="floorplan-box">
             <svg viewBox="0 0 400 330" class="floorplan-svg" aria-label="婚宴桌次平面圖">
-              <rect x="92" y="10" width="216" height="34" rx="14" fill="#5A2235"/>
-              <text x="200" y="32" text-anchor="middle" fill="#FCE2B4" font-size="13" font-weight="700">✨ 琮岱 ♥ 美雅 主舞台 ✨</text>
-              <rect x="182" y="44" width="36" height="274" fill="#FFD9E3" opacity="0.72"/>
-              <line x1="200" y1="46" x2="200" y2="316" stroke="#E25A74" stroke-width="1.5" stroke-dasharray="5 5"/>
-              <text x="200" y="310" text-anchor="middle" fill="#C43D59" font-size="11" font-weight="700">紅毯入口</text>
+              <rect x="92" y="10" width="216" height="34" rx="14" fill="#5D6B7E"/>
+              <text x="200" y="32" text-anchor="middle" fill="#F7ECEF" font-size="13" font-weight="700">✨ 琮岱 ♥ 美雅 主舞台 ✨</text>
+              <rect x="182" y="44" width="36" height="274" fill="#EBD8DF" opacity="0.72"/>
+              <line x1="200" y1="46" x2="200" y2="316" stroke="#C993A0" stroke-width="1.5" stroke-dasharray="5 5"/>
+              <text x="200" y="310" text-anchor="middle" fill="#A46E7B" font-size="11" font-weight="700">紅毯入口</text>
 
               ${tables.map(t => {
                 const cx = Math.round((Number(t.PosX) / 100) * 360 + 20);
@@ -1210,14 +1210,14 @@
                 const isSel = t.TableId === inspected.TableId;
                 return `
                   <g class="fp-table" data-table="${esc(t.TableId)}" style="cursor:pointer;">
-                    ${isMine ? `<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#E25A74" stroke-width="3.2" class="table-pulse"/>` : ''}
+                    ${isMine ? `<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#C993A0" stroke-width="3.2" class="table-pulse"/>` : ''}
                     <circle cx="${cx}" cy="${cy}" r="${t.TableId === 'T0' ? 27 : 23}"
-                      fill="${isMine ? '#E25A74' : isSel ? '#5A2235' : '#FFFFFF'}"
-                      stroke="${isMine ? '#C43D59' : isSel ? '#5A2235' : '#E8B8C6'}" stroke-width="2"/>
+                      fill="${isMine ? '#C993A0' : isSel ? '#7E9FBD' : '#FFFFFF'}"
+                      stroke="${isMine ? '#A46E7B' : isSel ? '#5B7C9A' : '#D9CAD3'}" stroke-width="2"/>
                     <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="12" font-weight="700"
-                      fill="${isMine || isSel ? '#FFFDFD' : '#3D232A'}">${esc(t.TableId)}</text>
+                      fill="${isMine || isSel ? '#FFFDFD' : '#4A434B'}">${esc(t.TableId)}</text>
                     <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="9.5"
-                      fill="${isMine || isSel ? '#FFE6B8' : '#75505B'}">${esc(t.TableName.slice(0, 4))}</text>
+                      fill="${isMine || isSel ? '#FAF0F3' : '#756C78'}">${esc(t.TableName.slice(0, 4))}</text>
                   </g>
                 `;
               }).join('')}
@@ -1638,22 +1638,22 @@
     ctx.drawImage(media, (mw - sw) / 2, (mh - sh) / 2, sw, sh, x, y, w, h);
   }
   function drawRomanticPlaceholderScene(ctx, x, y, w, h) {
-    const grad = ctx.createLinearGradient(x, y, x, y + h);
-    grad.addColorStop(0, '#5E2438'); grad.addColorStop(0.55, '#B34C6A'); grad.addColorStop(1, '#E8A58C');
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, '#7B93AC'); grad.addColorStop(0.5, '#A996A8'); grad.addColorStop(1, '#CE9FA9');
     ctx.fillStyle = grad; ctx.fillRect(x, y, w, h);
-    [[0.18, 0.22, 52], [0.82, 0.18, 66], [0.74, 0.38, 36], [0.28, 0.44, 42]].forEach(([lx, ly, r]) => {
+    [[0.18, 0.22, 54], [0.82, 0.18, 66], [0.74, 0.38, 38], [0.28, 0.44, 42]].forEach(([lx, ly, r]) => {
       const rg = ctx.createRadialGradient(x + w * lx, y + h * ly, 2, x + w * lx, y + h * ly, r);
-      rg.addColorStop(0, 'rgba(255, 240, 224, 0.58)'); rg.addColorStop(1, 'rgba(255, 240, 224, 0)');
+      rg.addColorStop(0, 'rgba(255, 250, 252, 0.56)'); rg.addColorStop(1, 'rgba(255, 250, 252, 0)');
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x + w * lx, y + h * ly, r, 0, Math.PI * 2); ctx.fill();
     });
     ctx.save(); ctx.translate(x + w / 2, y + h * 0.56);
-    ctx.strokeStyle = 'rgba(255,248,242,0.92)'; ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,252,253,0.92)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(-66, -70); ctx.lineTo(-42, 10); ctx.lineTo(-18, -70); ctx.closePath(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-42, 10); ctx.lineTo(-42, 74); ctx.moveTo(-62, 74); ctx.lineTo(-22, 74); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(18, -70); ctx.lineTo(42, 10); ctx.lineTo(66, -70); ctx.closePath(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(42, 10); ctx.lineTo(42, 74); ctx.moveTo(22, 74); ctx.lineTo(62, 74); ctx.stroke();
-    ctx.fillStyle = '#FFE8B0';
-    ctx.font = '700 32px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#F7EFE6';
+    ctx.font = '700 32px "Rounded Mgen+", Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText('CHEERS TO LOVE ♥', 0, 128);
     ctx.restore();
   }
@@ -1667,52 +1667,52 @@
     const frame = state.boothFrame;
     ctx.clearRect(0, 0, W, H);
     if (frame === 'champagne') {
-      ctx.fillStyle = '#3B1624'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#2F3645'; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.beginPath(); ctx.rect(36, 128, W - 72, H - 256); ctx.clip();
       if (media) drawCoverMedia(ctx, media, 36, 128, W - 72, H - 256); else drawRomanticPlaceholderScene(ctx, 36, 128, W - 72, H - 256);
       ctx.restore();
-      ctx.strokeStyle = '#F7D29B'; ctx.lineWidth = 3; ctx.strokeRect(24, 24, W - 48, H - 48);
-      ctx.fillStyle = '#FAD9A6'; ctx.textAlign = 'center'; ctx.font = '700 40px Georgia, serif';
+      ctx.strokeStyle = '#E4BEC7'; ctx.lineWidth = 3; ctx.strokeRect(24, 24, W - 48, H - 48);
+      ctx.fillStyle = '#B7D0E6'; ctx.textAlign = 'center'; ctx.font = '700 38px "Rounded Mgen+", Georgia, serif';
       ctx.fillText('THE WEDDING DAY', W / 2, 86);
-      ctx.font = '700 30px "LXGW WenKai TC", serif'; ctx.fillStyle = '#FFF5F7';
+      ctx.font = '700 30px "Rounded Mgen+", sans-serif'; ctx.fillStyle = '#F8F4F6';
       ctx.fillText(s.coupleNames, W / 2, H - 72);
-      ctx.font = '500 20px "Huninn", sans-serif'; ctx.fillStyle = '#FFB6C6';
+      ctx.font = '500 20px "Rounded Mgen+", sans-serif'; ctx.fillStyle = '#E8B8C4';
       ctx.fillText(`${s.weddingDate}  ♥  ${state.boothCaption}`, W / 2, H - 40);
     } else if (frame === 'polaroid') {
-      ctx.fillStyle = '#FFF9FA'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FAF7F9'; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.beginPath(); ctx.rect(46, 54, W - 92, H - 250); ctx.clip();
       if (media) drawCoverMedia(ctx, media, 46, 54, W - 92, H - 250); else drawRomanticPlaceholderScene(ctx, 46, 54, W - 92, H - 250);
       ctx.restore();
-      ctx.strokeStyle = '#F3CCD6'; ctx.lineWidth = 3; ctx.strokeRect(46, 54, W - 92, H - 250);
-      ctx.fillStyle = '#3D232A'; ctx.textAlign = 'center'; ctx.font = '700 34px "LXGW WenKai TC", serif';
+      ctx.strokeStyle = '#BFD4E6'; ctx.lineWidth = 3; ctx.strokeRect(46, 54, W - 92, H - 250);
+      ctx.fillStyle = '#4A434B'; ctx.textAlign = 'center'; ctx.font = '700 32px "Rounded Mgen+", sans-serif';
       ctx.fillText(state.boothCaption || s.coupleNames, W / 2, H - 116);
-      ctx.font = '600 21px "Huninn", sans-serif'; ctx.fillStyle = '#E25A74';
+      ctx.font = '600 21px "Rounded Mgen+", sans-serif'; ctx.fillStyle = '#A46E7B';
       ctx.fillText(`${s.coupleNames}  ♥  ${s.weddingDate}`, W / 2, H - 68);
     } else if (frame === 'film') {
-      ctx.fillStyle = '#1D0E14'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#3B1E29';
+      ctx.fillStyle = '#252934'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#3C4252';
       for (let py = 30; py < H - 30; py += 58) { ctx.fillRect(16, py, 24, 34); ctx.fillRect(W - 40, py, 24, 34); }
       ctx.save(); ctx.beginPath(); ctx.rect(62, 64, W - 124, H - 178); ctx.clip();
       if (media) drawCoverMedia(ctx, media, 62, 64, W - 124, H - 178); else drawRomanticPlaceholderScene(ctx, 62, 64, W - 124, H - 178);
-      ctx.fillStyle = 'rgba(242, 160, 110, 0.14)'; ctx.fillRect(62, 64, W - 124, H - 178);
+      ctx.fillStyle = 'rgba(201, 168, 184, 0.14)'; ctx.fillRect(62, 64, W - 124, H - 178);
       ctx.restore();
-      ctx.fillStyle = '#FFB35C'; ctx.font = '700 26px monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = '#EED9BE'; ctx.font = '700 26px monospace'; ctx.textAlign = 'right';
       ctx.fillText(s.weddingDate.replace(/-/g, ' . '), W - 78, H - 134);
-      ctx.textAlign = 'center'; ctx.fillStyle = '#FFE9EF'; ctx.font = '700 24px "LXGW WenKai TC", serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#EAEFF5'; ctx.font = '700 24px "Rounded Mgen+", sans-serif';
       ctx.fillText(`${s.coupleNames} — ${state.boothCaption}`, W / 2, H - 52);
     } else {
-      ctx.fillStyle = '#FFF2F5'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#F5EEF1'; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.beginPath(); ctx.rect(54, 110, W - 108, H - 250); ctx.clip();
       if (media) drawCoverMedia(ctx, media, 54, 110, W - 108, H - 250); else drawRomanticPlaceholderScene(ctx, 54, 110, W - 108, H - 250);
       ctx.restore();
-      ctx.strokeStyle = '#E25A74'; ctx.lineWidth = 3; ctx.strokeRect(32, 32, W - 64, H - 64);
-      ctx.strokeStyle = '#E0AE66'; ctx.lineWidth = 1.5; ctx.strokeRect(42, 42, W - 84, H - 84);
-      ctx.fillStyle = '#E25A74'; ctx.beginPath(); ctx.arc(W / 2, 74, 30, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FFFDF9'; ctx.font = '700 18px "LXGW WenKai TC", serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#C993A0'; ctx.lineWidth = 3; ctx.strokeRect(32, 32, W - 64, H - 64);
+      ctx.strokeStyle = '#89A7C2'; ctx.lineWidth = 1.8; ctx.strokeRect(42, 42, W - 84, H - 84);
+      ctx.fillStyle = '#89A7C2'; ctx.beginPath(); ctx.arc(W / 2, 74, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFDFD'; ctx.font = '700 18px "Rounded Mgen+", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(s.coupleMonogram, W / 2, 81);
-      ctx.fillStyle = '#3D232A'; ctx.font = '700 31px "LXGW WenKai TC", serif';
+      ctx.fillStyle = '#4A434B'; ctx.font = '700 30px "Rounded Mgen+", sans-serif';
       ctx.fillText(s.coupleNames, W / 2, H - 82);
-      ctx.fillStyle = '#B87232'; ctx.font = '600 19px "Huninn", sans-serif';
+      ctx.fillStyle = '#62829F'; ctx.font = '600 19px "Rounded Mgen+", sans-serif';
       ctx.fillText(state.boothCaption + ' • ' + s.weddingDate, W / 2, H - 48);
     }
   }
@@ -1787,11 +1787,11 @@
         <div class="font-script" style="font-size:28px;color:var(--stage-gold);margin-bottom:8px;">Red Carpet Welcome ✨</div>
         <div style="width:120px;height:120px;margin:0 auto 16px;" class="float-gentle">${getAvatarSvg(guestObj.Avatar)}</div>
         <div class="row-wrap" style="justify-content:center;margin-bottom:10px;">
-          <span class="tag" style="background:${guestObj.Side === 'bride' ? '#E25A74' : '#3B7FD4'};color:#FFF;font-size:14px;padding:6px 16px;">${sideText}</span>
-          <span class="tag" style="background:rgba(248,211,154,0.22);color:#FCE2B4;font-size:14px;padding:6px 16px;">✨ ${esc(guestObj.Title)} ✨</span>
+          <span class="tag" style="background:${guestObj.Side === 'bride' ? '#CA92A0' : '#7E9FBD'};color:#FFF;font-size:14px;padding:6px 16px;">${sideText}</span>
+          <span class="tag" style="background:rgba(238,217,190,0.22);color:#EED9BE;font-size:14px;padding:6px 16px;">✨ ${esc(guestObj.Title)} ✨</span>
         </div>
         <div style="font-family:var(--font-serif);font-size:clamp(34px,6vw,52px);font-weight:700;color:#FFFDFD;margin:10px 0 8px;">歡迎 ${esc(guestObj.Name)} 蒞臨！</div>
-        <div style="font-size:18px;color:#F6CAD5;">專屬席次：${esc(guestObj.TableId)}・${esc(guestObj.TableName)}</div>
+        <div style="font-size:18px;color:#E8C9D2;">專屬席次：${esc(guestObj.TableId)}・${esc(guestObj.TableName)}</div>
       </div>
     `;
     el.classList.remove('hidden');
@@ -1824,7 +1824,7 @@
           <div style="text-align:center;">
             <div class="font-script" style="font-size:30px;color:var(--stage-gold);">Team Groom vs Team Bride</div>
             <h2 style="margin:4px 0 0;font-size:38px;color:#FFFDFD;">🔥 男女方親友聲勢大比拚</h2>
-            <p style="color:#E8C6D0;margin-top:6px;">報到、完成尋寶任務、手機集氣應援，全都會即時灌注陣營總聲勢！</p>
+            <p style="color:#D8D2DD;margin-top:6px;">報到、完成尋寶任務、手機集氣應援，全都會即時灌注陣營總聲勢！</p>
           </div>
 
           <div class="battle-tug-track" style="height:44px;">
@@ -1834,20 +1834,20 @@
           </div>
 
           <div class="grid-2">
-            <div style="padding:26px;border-radius:24px;background:rgba(59,127,212,0.18);border:2px solid #6BA6F2;text-align:center;">
-              <div style="font-size:22px;font-weight:700;color:#9FC9FF;">🤵 男方親友・${esc(tb.groomName)}戰隊 ${tb.leading === 'groom' ? '👑' : ''}</div>
+            <div style="padding:26px;border-radius:24px;background:rgba(137,167,194,0.2);border:2px solid #9CB9D4;text-align:center;">
+              <div style="font-size:22px;font-weight:700;color:#C4D9EC;">🤵 男方親友・${esc(tb.groomName)}戰隊 ${tb.leading === 'groom' ? '👑' : ''}</div>
               <div style="font-family:var(--font-serif);font-size:58px;font-weight:700;color:#FFFDFD;line-height:1.1;margin:10px 0;">${tb.groom.totalScore.toLocaleString()}</div>
-              <div style="font-size:15px;color:#CEE4FF;">已報到 ${tb.groom.checkedInCount} 人 ｜ 任務 ${tb.groom.questPoints} 分 ｜ 現場集氣 ${tb.groom.cheerPoints}</div>
+              <div style="font-size:15px;color:#D6E5F3;">已報到 ${tb.groom.checkedInCount} 人 ｜ 任務 ${tb.groom.questPoints} 分 ｜ 現場集氣 ${tb.groom.cheerPoints}</div>
               ${tb.groom.mvp ? `
                 <div style="margin-top:16px;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,0.12);">
                   <div style="width:36px;height:36px;">${getAvatarSvg(tb.groom.mvp.Avatar)}</div>
                   <span style="color:#FFF;">男方 MVP：<strong>${esc(tb.groom.mvp.Name)}</strong> (${tb.groom.mvp.Points} pts)</span>
                 </div>` : ''}
             </div>
-            <div style="padding:26px;border-radius:24px;background:rgba(226,90,116,0.2);border:2px solid #FF8BA3;text-align:center;">
-              <div style="font-size:22px;font-weight:700;color:#FFB6C6;">👰 女方親友・${esc(tb.brideName)}戰隊 ${tb.leading === 'bride' ? '👑' : ''}</div>
+            <div style="padding:26px;border-radius:24px;background:rgba(201,147,160,0.22);border:2px solid #DFB2BE;text-align:center;">
+              <div style="font-size:22px;font-weight:700;color:#ECC4CE;">👰 女方親友・${esc(tb.brideName)}戰隊 ${tb.leading === 'bride' ? '👑' : ''}</div>
               <div style="font-family:var(--font-serif);font-size:58px;font-weight:700;color:#FFFDFD;line-height:1.1;margin:10px 0;">${tb.bride.totalScore.toLocaleString()}</div>
-              <div style="font-size:15px;color:#FFD8E1;">已報到 ${tb.bride.checkedInCount} 人 ｜ 任務 ${tb.bride.questPoints} 分 ｜ 現場集氣 ${tb.bride.cheerPoints}</div>
+              <div style="font-size:15px;color:#F3DCE2;">已報到 ${tb.bride.checkedInCount} 人 ｜ 任務 ${tb.bride.questPoints} 分 ｜ 現場集氣 ${tb.bride.cheerPoints}</div>
               ${tb.bride.mvp ? `
                 <div style="margin-top:16px;display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,0.12);">
                   <div style="width:36px;height:36px;">${getAvatarSvg(tb.bride.mvp.Avatar)}</div>
@@ -1899,7 +1899,7 @@
                 <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid var(--stage-border);">
                   <div style="width:44px;height:44px;flex-shrink:0;">${getAvatarSvg(c.Avatar)}</div>
                   <div style="flex:1;min-width:0;">
-                    <div style="font-weight:700;color:#FFFDFD;">${esc(c.Name)} <span style="font-size:11px;padding:2px 7px;border-radius:99px;background:${c.Side === 'bride' ? '#E25A74' : '#3B7FD4'};color:#FFF;">${c.Side === 'bride' ? '女方' : '男方'}</span></div>
+                    <div style="font-weight:700;color:#FFFDFD;">${esc(c.Name)} <span style="font-size:11px;padding:2px 7px;border-radius:99px;background:${c.Side === 'bride' ? '#CA92A0' : '#7E9FBD'};color:#FFF;">${c.Side === 'bride' ? '女方' : '男方'}</span></div>
                     <div style="font-size:12px;color:var(--stage-gold);">${esc(c.Title)}・${esc(c.TableName || c.TableId)}</div>
                   </div>
                 </div>
@@ -1922,7 +1922,7 @@
                 <div style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;background:${i === 0 ? '#F8D39A' : i === 1 ? '#FF9EB4' : i === 2 ? '#E5A372' : '#4E2232'};color:${i < 3 ? '#2A1018' : '#F3D4DE'};">${i + 1}</div>
                 <div style="width:48px;height:48px;">${getAvatarSvg(g.Avatar)}</div>
                 <div style="flex:1;">
-                  <div style="font-size:18px;font-weight:700;color:#FFFDFD;">${esc(g.Name)} <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${g.Side === 'bride' ? '#E25A74' : '#3B7FD4'};">${g.Side === 'bride' ? '女方' : '男方'}</span></div>
+                  <div style="font-size:18px;font-weight:700;color:#FFFDFD;">${esc(g.Name)} <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${g.Side === 'bride' ? '#CA92A0' : '#7E9FBD'};">${g.Side === 'bride' ? '女方' : '男方'}</span></div>
                   <div style="font-size:12.5px;color:#E2BECA;">${esc(g.Title)}・${(g.Badges || []).length} 枚徽章</div>
                 </div>
                 <div style="font-family:var(--font-serif);font-size:28px;font-weight:700;color:var(--stage-gold);">${g.Points}</div>
