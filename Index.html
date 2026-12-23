@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>婚禮互動網頁與報到系統</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23B88B58'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='26' fill='%23FFFDF9' font-family='Georgia,serif'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <!-- 頂部角色切換列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">
+        <div class="monogram-seal" id="brandMonogram">Z&amp;Y</div>
+        <div class="brand-text">
+          <div class="brand-title" id="brandCouple">林子軒 &amp; 陳語彤</div>
+          <div class="brand-sub" id="brandVenue">婚禮互動與報到系統</div>
+        </div>
+      </div>
+
+      <nav class="role-switcher" aria-label="系統視角切換">
+        <button class="role-btn active" data-view="guest" id="nav-guest">賓客互動</button>
+        <button class="role-btn" data-view="screen" id="nav-screen">紅毯大螢幕</button>
+        <button class="role-btn" data-view="reception" id="nav-reception">收禮桌</button>
+        <button class="role-btn" data-view="bride" id="nav-bride">新娘儀表板</button>
+        <button class="role-btn" data-view="admin" id="nav-admin">主持人後台</button>
+        <span class="env-badge" id="envBadge">連線中</span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主內容掛載區 -->
+  <main id="appRoot" class="main-wrap"></main>
+
+  <!-- 賓客端手機底部導覽列 -->
+  <nav id="guestBottomNav" class="guest-tabs hidden" aria-label="賓客功能選單">
+    <button class="guest-tab-btn active" data-tab="seat"><span class="tab-ico">🗺️</span><span>座位</span></button>
+    <button class="guest-tab-btn" data-tab="quests"><span class="tab-ico">🧭</span><span>闖關</span></button>
+    <button class="guest-tab-btn" data-tab="wall"><span class="tab-ico">💬</span><span>留言牆</span></button>
+    <button class="guest-tab-btn" data-tab="quiz"><span class="tab-ico">⚡</span><span>快答</span></button>
+    <button class="guest-tab-btn" data-tab="booth"><span class="tab-ico">📸</span><span>拍貼機</span></button>
+    <button class="guest-tab-btn" data-tab="capsule"><span class="tab-ico">💌</span><span>時光膠囊</span></button>
+  </nav>
+
+  <!-- 共用彈窗（防呆確認 / 任務提交 / 密碼） -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+  <!-- 紅毯大螢幕全螢幕迎賓動畫覆層 -->
+  <div id="welcomeSpotlight" class="welcome-spotlight hidden"></div>
+
+  <!-- Toast 通知 -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- GAS 注入參數（本地模式時會自動安全降級） -->
+  <script>
+    window.__WEDDING_BOOT__ = {
+      initialView: "<?= typeof initialView !== 'undefined' ? initialView : 'guest' ?>",
+      initialGuestId: "<?= typeof initialGuestId !== 'undefined' ? initialGuestId : '' ?>",
+      appUrl: "<?= typeof appUrl !== 'undefined' ? appUrl : '' ?>"
+    };
+  </script>
+  <?!= include('App'); ?>
+</body>
+</html>
