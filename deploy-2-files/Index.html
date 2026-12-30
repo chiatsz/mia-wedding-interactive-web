@@ -957,6 +957,96 @@ body.mode-screen .env-badge {
 }
 .toast.error { border-left-color: #D88A98; }
 
+/* ----------------------------------------------------------------------------
+   婚禮管理後台 (Back-Office Admin Console)
+   ---------------------------------------------------------------------------- */
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--border-warm);
+  border-radius: var(--radius-lg);
+}
+
+.admin-tab-btn {
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+.admin-tab-btn:hover { background: var(--blue-pale); color: var(--blue-deep); }
+.admin-tab-btn.active {
+  background: linear-gradient(135deg, var(--rose-main), var(--blue-main));
+  color: #FFFDFD;
+  box-shadow: 0 4px 12px rgba(154, 134, 160, 0.28);
+}
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1.5px solid var(--border-warm);
+  border-radius: var(--radius-md);
+  background: #FFFDFE;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  min-width: 680px;
+}
+
+.admin-table th {
+  text-align: left;
+  padding: 11px 13px;
+  background: linear-gradient(90deg, #F7EDF0, #EDF3F8);
+  color: var(--ink-primary);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--border-warm);
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 10px 13px;
+  border-bottom: 1px solid #F0E6EA;
+  vertical-align: middle;
+}
+
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tr:hover td { background: #FAF6F8; }
+
+.btn-danger-outline {
+  background: #FFFDFE;
+  color: #B25D6D;
+  border: 1.5px solid #E5B9C3;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: #FCECEF;
+  border-color: #C97687;
+}
+
+.modal-box {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.gas-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #F5EBF0, #EBF3F9);
+  border: 1.5px solid var(--border-warm);
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 768px) {
@@ -990,7 +1080,7 @@ body.mode-screen .env-badge {
         <button class="role-btn" data-view="screen" id="nav-screen">✨ 紅毯大螢幕</button>
         <button class="role-btn" data-view="reception" id="nav-reception">🧧 收禮桌</button>
         <button class="role-btn" data-view="bride" id="nav-bride">👰 新娘儀表板</button>
-        <button class="role-btn" data-view="admin" id="nav-admin">🎤 主持人後台</button>
+        <button class="role-btn" data-view="admin" id="nav-admin">🛠️ 管理後台</button>
         <span class="env-badge" id="envBadge">連線中</span>
       </nav>
     </div>
@@ -1492,7 +1582,7 @@ body.mode-screen .env-badge {
         currentGuest: guestId ? db.guests.find(g => g.GuestId === guestId) || null : null,
         quests: db.quests,
         questLogs: db.questLogs,
-        messages: db.messages.slice().reverse(),
+        messages: db.messages.filter(m => m.Approved !== false).reverse(),
         photos: db.photos.slice().reverse(),
         leaderboard: this._leaderboard(db),
         teamBattle: this._teamBattle(db),
@@ -1593,7 +1683,7 @@ body.mode-screen .env-badge {
         checkedInCount: db.guests.filter(g => g.CheckedIn).length,
         totalGuestCount: db.guests.length,
         recentCheckIns,
-        messages: db.messages.slice().reverse(),
+        messages: db.messages.filter(m => m.Approved !== false).reverse(),
         leaderboard: this._leaderboard(db).slice(0, 10),
         teamBattle: this._teamBattle(db),
         photos: db.photos.slice().reverse(),
@@ -1673,9 +1763,229 @@ body.mode-screen .env-badge {
       const auth = this.verifyRolePassword('admin', payload.password);
       if (!auth.ok) throw new Error(auth.message);
       const db = loadDemoDb();
-      Object.assign(db.settings, payload.updates || {});
+      if (payload.updates) {
+        Object.keys(payload.updates).forEach(k => {
+          if (payload.updates[k] !== undefined && String(payload.updates[k]).trim() !== '') {
+            db.settings[k] = k === 'targetGiftAmount' ? Number(payload.updates[k]) : String(payload.updates[k]).trim();
+          }
+        });
+      }
+      if (payload.resetCheers) { db.settings.groomCheers = 0; db.settings.brideCheers = 0; }
       saveDemoDb(db);
-      return { ok: true, settings: this._publicSettings(db) };
+      const nextPwd = (payload.updates && payload.updates.adminPassword) || payload.password;
+      return { ok: true, settings: this._publicSettings(db), overview: this.adminGetOverview(nextPwd) };
+    },
+    adminGetOverview(password) {
+      const auth = this.verifyRolePassword('admin', password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const giftTotal = db.gifts.reduce((s, g) => s + Number(g.Amount || 0), 0);
+      const target = Number(db.settings.targetGiftAmount || 680000);
+      return {
+        settings: {
+          ...this._publicSettings(db),
+          coupleEmail: db.settings.coupleEmail || '',
+          bridePassword: db.settings.bridePassword || '5201314',
+          receptionPassword: db.settings.receptionPassword || '8888',
+          adminPassword: db.settings.adminPassword || 'admin2026',
+          groomCheers: Number(db.settings.groomCheers || 0),
+          brideCheers: Number(db.settings.brideCheers || 0)
+        },
+        summary: {
+          totalGuests: db.guests.length,
+          checkedInGuests: db.guests.filter(g => g.CheckedIn).length,
+          totalTables: db.tables.length,
+          giftTotal,
+          giftCount: db.gifts.length,
+          giftTarget: target,
+          giftPct: target > 0 ? Math.min(100, Math.round((giftTotal / target) * 1000) / 10) : 0,
+          needShipCakeCount: db.gifts.filter(g => g.NeedShipCake).length,
+          messageCount: db.messages.length,
+          photoCount: db.photos.length,
+          timeCapsuleCount: db.timeCapsules.length
+        },
+        tables: db.tables,
+        guests: db.guests,
+        gifts: db.gifts.slice().reverse(),
+        quests: db.quests,
+        messages: db.messages.slice().reverse(),
+        quizQuestions: db.quizQuestions,
+        quiz: this._quizStatus(db, ''),
+        photos: db.photos.slice().reverse(),
+        timeCapsules: db.timeCapsules.slice().reverse(),
+        teamBattle: this._teamBattle(db)
+      };
+    },
+    adminSaveGuest(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const g = payload.guest || {};
+      if (!String(g.Name || '').trim()) throw new Error('請輸入賓客姓名');
+      const side = g.Side === 'bride' ? 'bride' : 'groom';
+      const idx = g.GuestId ? db.guests.findIndex(x => x.GuestId === g.GuestId) : -1;
+      if (idx === -1) {
+        const newId = String(g.GuestId || '').trim() || ('G' + String(100 + db.guests.length + 1).slice(-3));
+        db.guests.push({
+          GuestId: newId, Name: String(g.Name).trim(), PhoneLast3: String(g.PhoneLast3 || '').trim(),
+          TableId: String(g.TableId || 'T1'), Side: side, Title: String(g.Title || '婚禮貴賓').trim(),
+          Avatar: g.Avatar || 'shiba|crown|sparkle|bowtie|rose', CheckedIn: Boolean(g.CheckedIn),
+          CheckInTime: g.CheckedIn ? new Date().toISOString() : '', Points: Number(g.Points || 0),
+          Badges: g.CheckedIn ? ['初來乍到'] : [], Note: String(g.Note || '').trim()
+        });
+      } else {
+        Object.assign(db.guests[idx], {
+          Name: String(g.Name).trim(), PhoneLast3: String(g.PhoneLast3 || '').trim(),
+          TableId: String(g.TableId || 'T1'), Side: side, Title: String(g.Title || '婚禮貴賓').trim(),
+          CheckedIn: Boolean(g.CheckedIn),
+          CheckInTime: Boolean(g.CheckedIn) ? (db.guests[idx].CheckInTime || new Date().toISOString()) : '',
+          Points: Number(g.Points != null ? g.Points : db.guests[idx].Points),
+          Note: String(g.Note || '').trim()
+        });
+      }
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminDeleteGuest(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.guests = db.guests.filter(x => x.GuestId !== payload.guestId);
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminBulkImportGuests(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const items = payload.guests || [];
+      let count = 0;
+      items.forEach(g => {
+        const name = String(g.Name || '').trim();
+        if (!name) return;
+        count++;
+        db.guests.push({
+          GuestId: 'G' + String(100 + db.guests.length + 1).slice(-3),
+          Name: name, PhoneLast3: String(g.PhoneLast3 || '').trim(),
+          TableId: String(g.TableId || 'T1').trim(), Side: g.Side === 'bride' ? 'bride' : 'groom',
+          Title: String(g.Title || '婚禮貴賓').trim(), Avatar: randomAvatarString(),
+          CheckedIn: false, CheckInTime: '', Points: 0, Badges: [], Note: String(g.Note || '').trim()
+        });
+      });
+      saveDemoDb(db);
+      return { ok: true, importedCount: count, overview: this.adminGetOverview(payload.password) };
+    },
+    adminSaveTable(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const t = payload.table || {};
+      if (!String(t.TableId || '').trim() || !String(t.TableName || '').trim()) throw new Error('請輸入桌號與桌名');
+      const idx = db.tables.findIndex(x => x.TableId === String(t.TableId).trim());
+      const entry = {
+        TableId: String(t.TableId).trim(), TableName: String(t.TableName).trim(),
+        Zone: String(t.Zone || '宴會區').trim(), PosX: Number(t.PosX || 50), PosY: Number(t.PosY || 50),
+        Seats: Number(t.Seats || 10), WelcomeMessage: String(t.WelcomeMessage || '').trim()
+      };
+      if (idx === -1) db.tables.push(entry); else db.tables[idx] = entry;
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminDeleteTable(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.tables = db.tables.filter(x => x.TableId !== payload.tableId);
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminSaveQuest(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const q = payload.quest || {};
+      if (!String(q.Title || '').trim()) throw new Error('請輸入任務標題');
+      const qid = String(q.QuestId || '').trim() || ('Q' + String(10 + db.quests.length + 1).slice(-2));
+      const idx = db.quests.findIndex(x => x.QuestId === qid);
+      const entry = {
+        QuestId: qid, Title: String(q.Title).trim(), Description: String(q.Description || '').trim(),
+        Points: Number(q.Points || 100), BadgeName: String(q.BadgeName || '任務達人').trim(),
+        RequirePhoto: Boolean(q.RequirePhoto), SecretCode: String(q.SecretCode || '').trim()
+      };
+      if (idx === -1) db.quests.push(entry); else db.quests[idx] = entry;
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminDeleteQuest(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.quests = db.quests.filter(x => x.QuestId !== payload.questId);
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminSaveQuizQuestion(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      const q = payload.question || {};
+      if (!String(q.Question || '').trim()) throw new Error('請輸入題目內容');
+      const qIdx = Number(q.QuestionIndex || (db.quizQuestions.length + 1));
+      const idx = db.quizQuestions.findIndex(x => Number(x.QuestionIndex) === qIdx);
+      const entry = {
+        QuestionIndex: qIdx, Question: String(q.Question).trim(),
+        OptionA: String(q.OptionA || '').trim(), OptionB: String(q.OptionB || '').trim(),
+        OptionC: String(q.OptionC || '').trim(), OptionD: String(q.OptionD || '').trim(),
+        CorrectIndex: Number(q.CorrectIndex || 0), TimeLimitSec: Number(q.TimeLimitSec || 20),
+        Story: String(q.Story || '').trim()
+      };
+      if (idx === -1) db.quizQuestions.push(entry); else db.quizQuestions[idx] = entry;
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminDeleteQuizQuestion(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.quizQuestions = db.quizQuestions
+        .filter(x => Number(x.QuestionIndex) !== Number(payload.questionIndex))
+        .map((x, i) => ({ ...x, QuestionIndex: i + 1 }));
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminModerateMessage(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      if (payload.mode === 'delete') {
+        db.messages = db.messages.filter(m => m.MsgId !== payload.msgId);
+      } else {
+        const m = db.messages.find(x => x.MsgId === payload.msgId);
+        if (m) m.Approved = m.Approved === false ? true : false;
+      }
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminManageGift(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      if (payload.mode === 'delete') {
+        db.gifts = db.gifts.filter(g => g.GiftId !== payload.giftId);
+      } else if (payload.mode === 'toggleCake') {
+        const g = db.gifts.find(x => x.GiftId === payload.giftId);
+        if (g) g.NeedShipCake = !g.NeedShipCake;
+      }
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminDeletePhoto(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.photos = db.photos.filter(p => p.PhotoId !== payload.photoId);
+      saveDemoDb(db);
+      return { ok: true, overview: this.adminGetOverview(payload.password) };
     }
   };
 
@@ -1731,6 +2041,11 @@ body.mode-screen .env-badge {
     brideData: null,
     brideShowList: false,
     receptionData: null,
+    adminData: null,
+    adminTab: 'overview',
+    adminGuestSearch: '',
+    adminGuestFilter: 'all',
+    adminShowCapsules: false,
     receptionForm: { search: '', selectedGuestId: '', guestName: '', amount: '', method: '現金', isGroupGift: false, groupMembers: '', needShipCake: false, cakeTaken: true, staffName: '招待人員', note: '' },
     checkInForm: { selectedGuestId: '', customName: '', tableId: 'T1', side: 'groom', title: '琮岱大學室友', avatar: 'shiba|crown|sparkle|bowtie|sky', isWalkIn: false },
     screenMode: 'welcome',
@@ -1876,6 +2191,8 @@ body.mode-screen .env-badge {
       state.pollTimer = setInterval(refreshBrideDashboard, 5000);
     } else if (nextView === 'reception' && state.passwords.reception) {
       refreshReception();
+    } else if (nextView === 'admin' && state.passwords.admin) {
+      refreshAdminOverview();
     }
   }
 
@@ -3259,96 +3576,933 @@ body.mode-screen .env-badge {
     document.getElementById('toggleBrideListBtn').onclick = () => { state.brideShowList = !state.brideShowList; renderBrideView(); };
   }
 
+  // ==========================================================================
+  // 10. 完整婚禮管理後台 (Back-Office Admin Console — 8 大管理分頁)
+  // ==========================================================================
+  async function refreshAdminOverview() {
+    if (!state.passwords.admin) return;
+    try {
+      state.adminData = await callApi('adminGetOverview', state.passwords.admin);
+      if (state.adminData && state.adminData.settings) {
+        const s = state.adminData.settings;
+        document.getElementById('brandCouple').textContent = s.coupleNames;
+        document.getElementById('brandMonogram').textContent = s.coupleMonogram;
+        document.getElementById('brandVenue').textContent = s.venueName + (s.weddingDate ? '・' + s.weddingDate : '');
+      }
+      if (state.view === 'admin') renderAdminView();
+    } catch (err) {
+      showToast('後台資料載入失敗：' + err.message, true);
+    }
+  }
+
+  function applyAdminOverview(res) {
+    if (res && res.overview) state.adminData = res.overview;
+    refreshGuestBundle(true);
+    renderAdminView();
+  }
+
   function renderAdminView() {
     const root = document.getElementById('appRoot');
-    if (!state.passwords.admin) { renderRoleLogin(root, 'admin', '🎤 主持人與婚禮後台控制', '控制快問快答進度、測試大螢幕迎賓動畫與男女方聲勢、調整婚禮設定。', 'admin2026'); return; }
-    const s = state.bundle.settings;
-    const qz = state.bundle.quiz;
-    const baseUrl = s.webAppUrl || window.location.href.split('?')[0];
+    if (!state.passwords.admin) {
+      renderRoleLogin(root, 'admin', '🛠️ 婚禮全功能管理後台', '管理賓客名單、桌次平面圖、尋寶任務、快問快答題庫與遙控、祝福牆審核、禮金對帳匯出與系統設定。', 'admin2026');
+      return;
+    }
+    const d = state.adminData;
+    if (!d) {
+      root.innerHTML = '<div class="card" style="text-align:center;padding:44px;">正在載入婚禮管理後台資料…</div>';
+      refreshAdminOverview();
+      return;
+    }
+
+    const tabs = [
+      { id: 'overview', label: '📊 總覽與連線' },
+      { id: 'guests', label: `👥 賓客名單 (${d.guests.length})` },
+      { id: 'tables', label: `🪑 桌次座位 (${d.tables.length})` },
+      { id: 'quests', label: `🧭 尋寶任務 (${d.quests.length})` },
+      { id: 'quiz', label: `⚡ 快問快答 (${d.quizQuestions.length})` },
+      { id: 'messages', label: `💬 祝福審核 (${d.messages.length})` },
+      { id: 'gifts', label: `🧧 禮金對帳 (${d.gifts.length})` },
+      { id: 'settings', label: '⚙️ 設定與相簿膠囊' }
+    ];
+
+    let tabBody = '';
+    if (state.adminTab === 'overview') tabBody = renderAdminOverviewTab(d);
+    else if (state.adminTab === 'guests') tabBody = renderAdminGuestsTab(d);
+    else if (state.adminTab === 'tables') tabBody = renderAdminTablesTab(d);
+    else if (state.adminTab === 'quests') tabBody = renderAdminQuestsTab(d);
+    else if (state.adminTab === 'quiz') tabBody = renderAdminQuizTab(d);
+    else if (state.adminTab === 'messages') tabBody = renderAdminMessagesTab(d);
+    else if (state.adminTab === 'gifts') tabBody = renderAdminGiftsTab(d);
+    else tabBody = renderAdminSettingsTab(d);
 
     root.innerHTML = `
-      <div class="stack-lg">
-        <section class="card stack-md">
-          <div class="row-between" style="flex-wrap:wrap;">
-            <div><h2 class="section-title">⚡ 新人故事快問快答・主持人遙控台</h2><p class="section-desc">狀態：<strong>${esc(qz.state)}</strong>｜第 ${qz.currentQuestionIndex} / ${qz.totalQuestions} 題｜作答人數：${qz.answeredCount} 人</p></div>
-            <button class="btn btn-outline btn-sm" id="adminSyncQuizBtn">同步狀態</button>
+      <div class="stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <div class="font-script" style="font-size:21px;color:var(--blue-deep);line-height:1;">Wedding Back-Office Console</div>
+            <h1 class="section-title" style="font-size:26px;">🛠️ ${esc(d.settings.coupleNames)}・婚禮管理後台</h1>
           </div>
           <div class="row-wrap">
-            <button class="btn btn-primary" data-qact="START_QUESTION" data-qidx="1">▶ 開始第 1 題</button>
-            <button class="btn btn-dark" data-qact="REVEAL">💡 揭曉答案與故事</button>
-            <button class="btn btn-sage" data-qact="NEXT">⏭ 下一題</button>
-            <button class="btn btn-rose" data-qact="FINISH">🏆 公布最終榜</button>
-            <button class="btn btn-outline" data-qact="RESET">↺ 重置</button>
+            <button class="btn btn-outline btn-sm" id="adminRefreshBtn">🔄 重新同步</button>
+            <button class="btn btn-danger-outline btn-sm" id="adminLogoutBtn">登出後台</button>
+          </div>
+        </div>
+
+        <nav class="admin-tabs" aria-label="後台管理分頁">
+          ${tabs.map(t => `<button class="admin-tab-btn ${state.adminTab === t.id ? 'active' : ''}" data-atab="${t.id}">${t.label}</button>`).join('')}
+        </nav>
+
+        <div id="adminTabContent" class="stack-md">${tabBody}</div>
+      </div>
+    `;
+
+    document.getElementById('adminRefreshBtn').onclick = () => { refreshAdminOverview(); showToast('已同步最新資料！'); };
+    document.getElementById('adminLogoutBtn').onclick = () => { state.passwords.admin = ''; state.adminData = null; render(); };
+    root.querySelectorAll('[data-atab]').forEach(btn => {
+      btn.onclick = () => { state.adminTab = btn.dataset.atab; renderAdminView(); };
+    });
+
+    bindAdminTabEvents(root, d);
+  }
+
+  function renderAdminOverviewTab(d) {
+    const sm = d.summary;
+    const tb = d.teamBattle;
+    const baseUrl = window.location.href.split('?')[0];
+    const currentApiUrl = getGasApiUrl();
+
+    return `
+      <section class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">賓客報到進度</div>
+          <div class="stat-value" style="color:var(--blue-deep);">${sm.checkedInGuests} / ${sm.totalGuests} <span style="font-size:14px;">位</span></div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">共 ${sm.totalTables} 桌席次</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">目前禮金總額（尾款 ${sm.giftPct}%）</div>
+          <div class="stat-value" style="color:var(--rose-deep);">${fmtMoney(sm.giftTotal)}</div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${sm.giftCount} 筆・需補寄喜餅 ${sm.needShipCakeCount} 筆</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">男女方聲勢比拚</div>
+          <div class="stat-value" style="font-size:19px;">
+            <span style="color:var(--groom-deep);">男 ${tb.groom.percent}%</span> vs <span style="color:var(--bride-deep);">女 ${tb.bride.percent}%</span>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${tb.groom.totalScore} vs ${tb.bride.totalScore}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">現場互動內容</div>
+          <div class="stat-value" style="font-size:19px;">💬 ${sm.messageCount} ｜ 📸 ${sm.photoCount}</div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">🕰️ 時光膠囊已封存 ${sm.timeCapsuleCount} 封</div>
+        </div>
+      </section>
+
+      <!-- GAS 雲端資料庫連線設定 -->
+      <section class="card stack-sm">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title" style="font-size:19px;">🔌 Google Apps Script (GAS) 雲端資料庫連線</h2>
+            <p class="section-desc">將 Google Sheets 的 Apps Script 部署成「網頁應用程式（所有人可存取）」後，把 <code>.../exec</code> 網址貼在下方即可即時切換為真實雲端同步！</p>
+          </div>
+          <span class="tag ${isLiveBackend() ? 'tag-sage' : 'tag-amber'}">${IS_GAS ? 'GAS 內嵌直連中' : currentApiUrl ? '已連線 GAS JSON API' : '目前為本機彩排模式'}</span>
+        </div>
+
+        ${!IS_GAS ? `
+          <div class="gas-status-bar">
+            <input id="adminGasUrlInput" class="input" style="flex:1;min-width:240px;" placeholder="https://script.google.com/macros/s/你的部署ID/exec" value="${esc(currentApiUrl)}">
+            <div class="row-wrap">
+              <button class="btn btn-primary btn-sm" id="testConnectGasBtn">🔌 測試並連線</button>
+              ${currentApiUrl ? '<button class="btn btn-danger-outline btn-sm" id="disconnectGasBtn">切回彩排模式</button>' : ''}
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);">
+            💡 提示：此處連線會儲存在目前瀏覽器；若要讓所有賓客手機自動連上，請同時將網址貼進 GitHub 專案的 <code>config.js</code>（或直接把部署網址貼給助理幫你更新推送）。
+          </div>
+        ` : ''}
+      </section>
+
+      <!-- 現場彩排測試工具 -->
+      <section class="card stack-sm">
+        <h2 class="section-title" style="font-size:19px;">🎬 婚禮現場彩排工具</h2>
+        <div class="row-wrap">
+          <button class="btn btn-groom btn-sm" id="simGroomBtn">模擬男方親友報到</button>
+          <button class="btn btn-bride btn-sm" id="simBrideBtn">模擬女方親友報到</button>
+          <button class="btn btn-outline btn-sm" id="simDanmakuBtn">模擬發送祝福彈幕</button>
+          <button class="btn btn-outline btn-sm" id="resetCheersBtn">歸零男女方集氣分數</button>
+          ${!isLiveBackend() ? '<button class="btn btn-danger-outline btn-sm" id="resetDemoBtn">重置全部彩排範例資料</button>' : ''}
+        </div>
+      </section>
+
+      <!-- 各裝置入口網址 -->
+      <section class="card stack-sm">
+        <h2 class="section-title" style="font-size:19px;">🔗 各終端專屬入口網址（可製作成現場 QR Code）</h2>
+        <div class="stack-sm">
+          ${[
+            ['🎀 賓客手機互動與報到頁（印在迎賓立牌／桌卡）', baseUrl + '?view=guest'],
+            ['✨ 紅毯大螢幕投影頁（接宴會廳投影機）', baseUrl + '?view=screen'],
+            ['🧧 收禮桌防呆輸入頁（給招待平板，密碼 ' + d.settings.receptionPassword + '）', baseUrl + '?view=reception'],
+            ['👰 新娘專屬安心儀表板（給新娘手機，密碼 ' + d.settings.bridePassword + '）', baseUrl + '?view=bride'],
+            ['🛠️ 婚禮管理後台（給主持人／總招待）', baseUrl + '?view=admin']
+          ].map(([label, url]) => `
+            <div class="card-subtle row-between" style="flex-wrap:wrap;">
+              <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:14px;">${esc(label)}</div><div style="font-size:12px;color:var(--ink-muted);word-break:break-all;">${esc(url)}</div></div>
+              <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(url)}">複製網址</button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminGuestsTab(d) {
+    const kw = state.adminGuestSearch.trim().toLowerCase();
+    const flt = state.adminGuestFilter;
+    const tMap = Object.fromEntries(d.tables.map(t => [t.TableId, t.TableName]));
+    const baseUrl = window.location.href.split('?')[0];
+
+    const list = d.guests.filter(g => {
+      if (flt === 'groom' && g.Side === 'bride') return false;
+      if (flt === 'bride' && g.Side !== 'bride') return false;
+      if (flt === 'unchecked' && g.CheckedIn) return false;
+      if (flt === 'checked' && !g.CheckedIn) return false;
+      if (!kw) return true;
+      return g.Name.toLowerCase().includes(kw) || String(g.PhoneLast3).includes(kw) || String(g.TableId).toLowerCase().includes(kw) || String(g.Title || '').toLowerCase().includes(kw);
+    });
+
+    return `
+      <section class="card stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">👥 賓客名單管理（共 ${d.guests.length} 位）</h2>
+            <p class="section-desc">新增、編輯、批量匯入賓客，或一鍵複製賓客專屬免選名報到網址。</p>
+          </div>
+          <div class="row-wrap">
+            <button class="btn btn-outline btn-sm" id="openBulkGuestBtn">📥 批量貼上匯入</button>
+            <button class="btn btn-primary btn-sm" id="openAddGuestBtn">＋ 新增賓客</button>
+          </div>
+        </div>
+
+        <div class="row-between" style="flex-wrap:wrap;">
+          <input id="adminGuestSearchInput" class="input" style="max-width:300px;" placeholder="搜尋姓名、末三碼、桌號、稱號…" value="${esc(state.adminGuestSearch)}">
+          <div class="row-wrap">
+            ${[['all', '全部'], ['groom', '🤵 男方'], ['bride', '👰 女方'], ['checked', '✓ 已報到'], ['unchecked', '未報到']].map(([k, lb]) => `
+              <button class="cust-pill ${flt === k ? 'selected' : ''}" data-gflt="${k}">${lb}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>編號</th><th>賓客</th><th>陣營</th><th>桌次</th><th>末三碼</th><th>積分</th><th>報到狀態</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              ${list.map(g => `
+                <tr>
+                  <td><code>${esc(g.GuestId)}</code></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="width:32px;height:32px;flex-shrink:0;">${getAvatarSvg(g.Avatar)}</div>
+                      <div><strong>${esc(g.Name)}</strong><div style="font-size:11.5px;color:var(--ink-muted);">${esc(g.Title)}${g.Note ? '・' + esc(g.Note) : ''}</div></div>
+                    </div>
+                  </td>
+                  <td>${sideBadgeHtml(g.Side)}</td>
+                  <td>${esc(g.TableId)} ${esc(tMap[g.TableId] || '')}</td>
+                  <td>${esc(g.PhoneLast3 || '—')}</td>
+                  <td><strong>${g.Points}</strong></td>
+                  <td><span class="tag ${g.CheckedIn ? 'tag-sage' : 'tag-neutral'}">${g.CheckedIn ? '✓ 已報到' : '未報到'}</span></td>
+                  <td>
+                    <div class="row-wrap" style="gap:5px;">
+                      <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(baseUrl + '?view=guest&guest=' + g.GuestId)}" title="複製專屬報到連結">🔗</button>
+                      <button class="btn btn-outline btn-sm edit-guest-btn" data-gid="${esc(g.GuestId)}">編輯</button>
+                      <button class="btn btn-danger-outline btn-sm del-guest-btn" data-gid="${esc(g.GuestId)}" data-gname="${esc(g.Name)}">刪除</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--ink-muted);padding:24px;">查無符合條件的賓客</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminTablesTab(d) {
+    return `
+      <div class="grid-2" style="align-items:start;">
+        <section class="card stack-sm">
+          <div class="row-between">
+            <div><h2 class="section-title" style="font-size:19px;">🗺️ 座位平面圖即時預覽</h2><p class="section-desc">修改桌次座標 (X/Y: 0–100) 後即時反映在賓客端</p></div>
+            <button class="btn btn-primary btn-sm" id="openAddTableBtn">＋ 新增桌次</button>
+          </div>
+          <div class="floorplan-box">
+            <svg viewBox="0 0 400 330" class="floorplan-svg">
+              <rect x="92" y="10" width="216" height="34" rx="14" fill="#5D6B7E"/>
+              <text x="200" y="32" text-anchor="middle" fill="#F7ECEF" font-size="13" font-weight="700">✨ ${esc(d.settings.coupleNames)} 主舞台 ✨</text>
+              <rect x="182" y="44" width="36" height="274" fill="#EBD8DF" opacity="0.7"/>
+              ${d.tables.map(t => {
+                const cx = Math.round((Number(t.PosX) / 100) * 360 + 20);
+                const cy = Math.round((Number(t.PosY) / 100) * 280 + 25);
+                return `<g class="edit-table-btn" data-tid="${esc(t.TableId)}" style="cursor:pointer;">
+                  <circle cx="${cx}" cy="${cy}" r="${t.TableId === 'T0' ? 27 : 22}" fill="${t.TableId === 'T0' ? '#C993A0' : '#7E9FBD'}" stroke="#FFF" stroke-width="2"/>
+                  <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFF">${esc(t.TableId)}</text>
+                  <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="9" fill="#F7ECEF">${esc(t.TableName.slice(0, 4))}</text>
+                </g>`;
+              }).join('')}
+            </svg>
           </div>
         </section>
 
         <section class="card stack-sm">
-          <h2 class="section-title" style="font-size:19px;">🎬 現場彩排測試工具</h2>
-          <div class="row-wrap">
-            <button class="btn btn-groom btn-sm" id="simGroomBtn">模擬男方親友報到</button>
-            <button class="btn btn-bride btn-sm" id="simBrideBtn">模擬女方親友報到</button>
-            <button class="btn btn-outline btn-sm" id="simDanmakuBtn">模擬祝福彈幕</button>
-            ${!isLiveBackend() ? '<button class="btn btn-outline btn-sm" id="resetDemoBtn">重置彩排範例資料</button>' : ''}
-          </div>
-        </section>
-
-        <section class="card stack-md">
-          <h2 class="section-title" style="font-size:19px;">⚙️ 婚禮基本設定</h2>
-          <div class="grid-2">
-            <div class="field"><label>新人姓名</label><input id="setCouple" class="input" value="${esc(s.coupleNames)}"></div>
-            <div class="field"><label>婚宴場地</label><input id="setVenue" class="input" value="${esc(s.venueName)}"></div>
-            <div class="field"><label>婚禮日期</label><input id="setDate" type="date" class="input" value="${esc(s.weddingDate)}"></div>
-            <div class="field"><label>一週年時光膠囊寄信日</label><input id="setAnni" type="date" class="input" value="${esc(s.anniversaryDate)}"></div>
-            <div class="field"><label>尾款目標金額（新台幣）</label><input id="setTarget" type="number" class="input" value="${esc(s.targetGiftAmount)}"></div>
-          </div>
-          <div><button class="btn btn-primary" id="saveSettingsBtn">儲存婚禮設定</button></div>
-        </section>
-
-        <section class="card stack-sm">
-          <h2 class="section-title" style="font-size:19px;">🔗 各裝置專屬網址</h2>
+          <h2 class="section-title" style="font-size:19px;">🪑 桌次與專屬歡迎詞清單（${d.tables.length} 桌）</h2>
           <div class="stack-sm">
-            ${[['賓客手機互動與報到頁', baseUrl + '?view=guest'], ['紅毯大螢幕投影頁', baseUrl + '?view=screen'], ['收禮桌平板輸入頁', baseUrl + '?view=reception'], ['新娘專屬安心儀表板', baseUrl + '?view=bride'], ['主持人遙控後台', baseUrl + '?view=admin']].map(([label, url]) => `
-              <div class="card-subtle row-between" style="flex-wrap:wrap;">
-                <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:14px;">${label}</div><div style="font-size:12px;color:var(--ink-muted);word-break:break-all;">${esc(url)}</div></div>
-                <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(url)}">複製網址</button>
+            ${d.tables.map(t => `
+              <div class="card-subtle stack-sm">
+                <div class="row-between">
+                  <div><strong>${esc(t.TableId)}・${esc(t.TableName)}</strong> <span class="tag tag-neutral">${esc(t.Zone)}｜${t.Seats} 位｜(${t.PosX}, ${t.PosY})</span></div>
+                  <div class="row-wrap" style="gap:6px;">
+                    <button class="btn btn-outline btn-sm edit-table-btn" data-tid="${esc(t.TableId)}">編輯</button>
+                    <button class="btn btn-danger-outline btn-sm del-table-btn" data-tid="${esc(t.TableId)}">刪除</button>
+                  </div>
+                </div>
+                <div style="font-size:13px;color:var(--ink-secondary);">💌 ${esc(t.WelcomeMessage || '尚未設定歡迎詞')}</div>
               </div>
             `).join('')}
           </div>
         </section>
       </div>
     `;
-    document.getElementById('adminSyncQuizBtn').onclick = () => refreshGuestBundle(false);
+  }
+
+  function renderAdminQuestsTab(d) {
+    return `
+      <section class="card stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">🧭 破冰尋寶任務管理（${d.quests.length} 項）</h2>
+            <p class="section-desc">自由編輯任務分數、成就徽章、是否需上傳照片與「戴貝雷帽招待」的通關密語。</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="openAddQuestBtn">＋ 新增任務</button>
+        </div>
+        <div class="grid-2">
+          ${d.quests.map(q => `
+            <div class="card-subtle stack-sm">
+              <div class="row-between">
+                <strong>${esc(q.QuestId)}・${esc(q.Title)}</strong>
+                <span class="tag tag-rose">+${q.Points} pts</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);">${esc(q.Description)}</div>
+              <div class="row-wrap">
+                <span class="tag">🏅 ${esc(q.BadgeName)}</span>
+                ${q.RequirePhoto ? '<span class="tag tag-groom">📷 需上傳照片</span>' : ''}
+                ${q.SecretCode ? `<span class="tag tag-amber">🔑 密語：${esc(q.SecretCode)}</span>` : ''}
+              </div>
+              <div class="row-wrap" style="justify-content:flex-end;">
+                <button class="btn btn-outline btn-sm edit-quest-btn" data-qid="${esc(q.QuestId)}">編輯</button>
+                <button class="btn btn-danger-outline btn-sm del-quest-btn" data-qid="${esc(q.QuestId)}">刪除</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminQuizTab(d) {
+    const qz = d.quiz;
+    const letters = ['A', 'B', 'C', 'D'];
+    return `
+      <section class="card stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">🎤 主持人現場快問快答遙控台</h2>
+            <p class="section-desc">目前狀態：<strong style="color:var(--rose-deep);">${esc(qz.state)}</strong>｜第 ${qz.currentQuestionIndex} / ${qz.totalQuestions} 題｜本題作答人數：<strong>${qz.answeredCount}</strong> 人</p>
+          </div>
+          <button class="btn btn-outline btn-sm" id="adminSyncQuizBtn">🔄 同步作答數</button>
+        </div>
+        <div class="row-wrap">
+          <button class="btn btn-primary" data-qact="START_QUESTION" data-qidx="1">▶ 開始第 1 題</button>
+          <button class="btn btn-dark" data-qact="REVEAL">💡 揭曉本題答案與小故事</button>
+          <button class="btn btn-sage" data-qact="NEXT">⏭ 進入下一題</button>
+          <button class="btn btn-rose" data-qact="FINISH">🏆 公布最懂新人最終榜</button>
+          <button class="btn btn-outline" data-qact="RESET">↺ 重置所有作答</button>
+        </div>
+      </section>
+
+      <section class="card stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div><h2 class="section-title" style="font-size:19px;">📝 快問快答題庫管理（${d.quizQuestions.length} 題）</h2><p class="section-desc">可隨時新增或修改關於張琮岱與廖美雅的甜蜜考題。</p></div>
+          <button class="btn btn-primary btn-sm" id="openAddQuizBtn">＋ 新增題目</button>
+        </div>
+        <div class="stack-sm">
+          ${d.quizQuestions.map(q => `
+            <div class="card-subtle stack-sm">
+              <div class="row-between" style="flex-wrap:wrap;">
+                <strong>Q${q.QuestionIndex}. ${esc(q.Question)}</strong>
+                <div class="row-wrap" style="gap:6px;">
+                  <button class="btn btn-outline btn-sm" data-qact="START_QUESTION" data-qidx="${q.QuestionIndex}">▶ 推播此題</button>
+                  <button class="btn btn-outline btn-sm edit-quiz-btn" data-qidx="${q.QuestionIndex}">編輯</button>
+                  <button class="btn btn-danger-outline btn-sm del-quiz-btn" data-qidx="${q.QuestionIndex}">刪除</button>
+                </div>
+              </div>
+              <div class="row-wrap" style="font-size:13px;">
+                ${[q.OptionA, q.OptionB, q.OptionC, q.OptionD].map((opt, idx) => `
+                  <span class="tag ${Number(q.CorrectIndex) === idx ? 'tag-sage' : 'tag-neutral'}">${letters[idx]}. ${esc(opt)}${Number(q.CorrectIndex) === idx ? ' ✓' : ''}</span>
+                `).join('')}
+              </div>
+              ${q.Story ? `<div style="font-size:12.5px;color:var(--ink-secondary);">💡 小故事：${esc(q.Story)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminMessagesTab(d) {
+    return `
+      <section class="card stack-md">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">💬 祝福留言牆審核管理（${d.messages.length} 則）</h2>
+            <p class="section-desc">若有不適合投影在大螢幕的留言，可一鍵隱藏（不刪除原資料）或永久刪除。</p>
+          </div>
+        </div>
+        <div class="stack-sm">
+          ${d.messages.map(m => {
+            const approved = m.Approved !== false && String(m.Approved).toLowerCase() !== 'false';
+            return `
+              <div class="card-subtle row-between" style="flex-wrap:wrap;opacity:${approved ? 1 : 0.58};">
+                <div style="flex:1;min-width:220px;">
+                  <div class="row-wrap" style="gap:6px;margin-bottom:4px;">
+                    <strong>${esc(m.GuestName)}</strong>
+                    ${m.TableName ? `<span class="tag tag-neutral">${esc(m.TableName)}</span>` : ''}
+                    <span class="tag ${approved ? 'tag-sage' : 'tag-amber'}">${approved ? '✓ 大螢幕顯示中' : '已隱藏'}</span>
+                    <span style="font-size:12px;color:var(--ink-muted);">${fmtTime(m.Timestamp)}</span>
+                  </div>
+                  <div style="font-size:14.5px;">${esc(m.Content)}</div>
+                </div>
+                <div class="row-wrap">
+                  <button class="btn btn-outline btn-sm mod-msg-btn" data-mid="${esc(m.MsgId)}" data-mode="toggle">${approved ? '👁️ 隱藏' : '✨ 恢復上牆'}</button>
+                  <button class="btn btn-danger-outline btn-sm mod-msg-btn" data-mid="${esc(m.MsgId)}" data-mode="delete">刪除</button>
+                </div>
+              </div>
+            `;
+          }).join('') || '<div style="text-align:center;color:var(--ink-muted);padding:24px;">目前尚無祝福留言</div>'}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminGiftsTab(d) {
+    const sm = d.summary;
+    return `
+      <section class="card stack-md">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">🧧 禮金帳冊與喜餅補寄對帳</h2>
+            <p class="section-desc">共 ${sm.giftCount} 筆，累計 <strong>${fmtMoney(sm.giftTotal)}</strong>（尾款目標 ${sm.giftPct}%），待補寄喜餅 <strong>${sm.needShipCakeCount}</strong> 筆。</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="exportGiftsCsvBtn">📤 匯出 Excel 對帳表 (.csv)</button>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>編號</th><th>時間</th><th>賓客姓名</th><th>金額</th><th>方式</th><th>合包 / 備註</th><th>喜餅狀態</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              ${d.gifts.map(g => `
+                <tr>
+                  <td><code>${esc(g.GiftId)}</code></td>
+                  <td>${fmtTime(g.Timestamp)}</td>
+                  <td><strong>${esc(g.GuestName)}</strong></td>
+                  <td><strong style="color:var(--rose-deep);">${fmtMoney(g.Amount)}</strong></td>
+                  <td>${esc(g.Method)}</td>
+                  <td style="max-width:220px;font-size:12.5px;">
+                    ${g.IsGroupGift ? `<span class="tag tag-amber">合包</span> ${esc(g.GroupMembers)}<br>` : ''}
+                    ${esc(g.Note || '—')}
+                  </td>
+                  <td>
+                    <button class="tag ${g.NeedShipCake ? 'tag-rose' : 'tag-sage'} gift-act-btn" data-gfid="${esc(g.GiftId)}" data-mode="toggleCake" title="點擊切換喜餅補寄狀態">
+                      ${g.NeedShipCake ? '🍪 需補寄（點此結案）' : '✓ 已領／免寄'}
+                    </button>
+                  </td>
+                  <td>
+                    <button class="btn btn-danger-outline btn-sm gift-act-btn" data-gfid="${esc(g.GiftId)}" data-mode="delete">刪除</button>
+                  </td>
+                </tr>
+              `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--ink-muted);padding:24px;">目前尚無禮金紀錄</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminSettingsTab(d) {
+    const s = d.settings;
+    return `
+      <section class="card stack-md">
+        <h2 class="section-title" style="font-size:19px;">⚙️ 婚禮資訊、尾款與角色密碼設定</h2>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;"><label>新人完整顯示名稱</label><input id="setCouple" class="input" value="${esc(s.coupleNames)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>婚禮徽章縮寫（例如 岱♥雅）</label><input id="setMonogram" class="input" value="${esc(s.coupleMonogram)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>新郎姓名（男方戰隊顯示用）</label><input id="setGroom" class="input" value="${esc(s.groomName || '張琮岱')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>新娘姓名（女方戰隊顯示用）</label><input id="setBride" class="input" value="${esc(s.brideName || '廖美雅')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>婚宴場地</label><input id="setVenue" class="input" value="${esc(s.venueName)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>尾款目標金額（新台幣）</label><input id="setTarget" type="number" class="input" value="${esc(s.targetGiftAmount)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>婚禮日期</label><input id="setDate" type="date" class="input" value="${esc(s.weddingDate)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>一週年時光膠囊自動寄信日</label><input id="setAnni" type="date" class="input" value="${esc(s.anniversaryDate)}"></div>
+          <div class="field" style="margin-bottom:0;"><label>一週年時光膠囊收件 Email（多組逗號分隔）</label><input id="setEmail" class="input" value="${esc(s.coupleEmail || '')}"></div>
+        </div>
+        <div class="divider"></div>
+        <h3 class="section-title" style="font-size:16px;">🔐 三組後場密碼管理</h3>
+        <div class="grid-3">
+          <div class="field" style="margin-bottom:0;"><label>👰 新娘儀表板密碼</label><input id="setBridePwd" class="input" value="${esc(s.bridePassword || '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>🧧 收禮桌人員密碼</label><input id="setRecPwd" class="input" value="${esc(s.receptionPassword || '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>🛠️ 管理後台密碼</label><input id="setAdminPwd" class="input" value="${esc(s.adminPassword || '')}"></div>
+        </div>
+        <div><button class="btn btn-primary" id="saveFullSettingsBtn">💾 儲存所有系統設定</button></div>
+      </section>
+
+      <section class="card stack-sm">
+        <div class="row-between">
+          <div><h2 class="section-title" style="font-size:19px;">🕰️ 一週年時光膠囊（已封存 ${d.timeCapsules.length} 封）</h2><p class="section-desc">為保留明年結婚週年的驚喜，預設隱藏祝福內文。</p></div>
+          <button class="btn btn-outline btn-sm" id="toggleCapsulesBtn">${state.adminShowCapsules ? '隱藏信件內文' : '展開檢視內文'}</button>
+        </div>
+        <div class="stack-sm">
+          ${d.timeCapsules.map(c => `
+            <div class="card-subtle">
+              <div class="row-between"><strong>${esc(c.GuestName)}</strong> <span class="tag tag-rose">預定寄送：${esc(c.AnniversaryDate)}</span></div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">${state.adminShowCapsules ? esc(c.Message) : '🔒 內容已安全封存（待一週年紀念日自動寄出）'}</div>
+            </div>
+          `).join('') || '<div style="color:var(--ink-muted);">尚無封存信件</div>'}
+        </div>
+      </section>
+
+      <section class="card stack-sm">
+        <div class="row-between">
+          <h2 class="section-title" style="font-size:19px;">📸 共享拍貼相簿管理（${d.photos.length} 張）</h2>
+          ${s.driveFolderUrl ? `<a class="btn btn-outline btn-sm" target="_blank" href="${esc(s.driveFolderUrl)}">開啟 Google Drive 資料夾</a>` : ''}
+        </div>
+        ${d.photos.length ? `
+          <div class="album-grid">
+            ${d.photos.map(p => `
+              <div class="album-item">
+                <img src="${esc(p.ThumbUrl)}" alt="拍貼">
+                <div class="album-caption row-between">
+                  <span>${esc(p.GuestName)}</span>
+                  <button class="del-photo-btn" data-pid="${esc(p.PhotoId)}" style="color:#B25D6D;font-weight:700;" title="移除照片">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div style="color:var(--ink-muted);text-align:center;padding:16px;">目前尚無上傳的拍貼照片</div>'}
+      </section>
+    `;
+  }
+
+  function bindAdminTabEvents(root, d) {
+    // 複製網址共用
+    root.querySelectorAll('.copy-url-btn').forEach(btn => {
+      btn.onclick = async () => { try { await navigator.clipboard.writeText(btn.dataset.url); showToast('已複製網址到剪貼簿！'); } catch (e) { showToast('請手動複製網址', true); } };
+    });
+
+    // Overview: GAS 連線測試 & 彩排工具
+    const testGasBtn = document.getElementById('testConnectGasBtn');
+    if (testGasBtn) {
+      testGasBtn.onclick = async () => {
+        const url = document.getElementById('adminGasUrlInput').value.trim();
+        if (!url.startsWith('https://script.google.com/')) return showToast('請貼上正確的 https://script.google.com/.../exec 網址', true);
+        testGasBtn.disabled = true; testGasBtn.textContent = '連線測試中…';
+        try {
+          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ping', payload: {} }), redirect: 'follow' });
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || 'API 回應異常');
+          localStorage.setItem('wedding_gas_api_url', url);
+          document.getElementById('envBadge').textContent = 'GAS API 即時連線';
+          showToast('連線成功！已切換為 Google Sheets 即時資料庫 🔌');
+          await refreshAdminOverview();
+          await refreshGuestBundle(true);
+        } catch (err) {
+          showToast('連線失敗：' + err.message, true);
+          testGasBtn.disabled = false; testGasBtn.textContent = '🔌 測試並連線';
+        }
+      };
+    }
+    const discGasBtn = document.getElementById('disconnectGasBtn');
+    if (discGasBtn) {
+      discGasBtn.onclick = async () => {
+        localStorage.removeItem('wedding_gas_api_url');
+        document.getElementById('envBadge').textContent = '彩排互動預覽';
+        showToast('已切回本機彩排預覽模式');
+        await refreshAdminOverview();
+        await refreshGuestBundle(true);
+      };
+    }
+    const simG = document.getElementById('simGroomBtn');
+    if (simG) simG.onclick = async () => { await callApi('checkInGuest', { guestName: '劉承翰', tableId: 'T1', side: 'groom', title: '琮岱死黨兄弟', avatar: randomAvatarString() }); showToast('已模擬男方親友報到！'); refreshAdminOverview(); };
+    const simB = document.getElementById('simBrideBtn');
+    if (simB) simB.onclick = async () => { await callApi('checkInGuest', { guestName: '蘇怡君', tableId: 'T2', side: 'bride', title: '美雅超強閨蜜', avatar: randomAvatarString() }); showToast('已模擬女方親友報到！'); refreshAdminOverview(); };
+    const simD = document.getElementById('simDanmakuBtn');
+    if (simD) simD.onclick = async () => { await callApi('postWallMessage', { guestId: 'G002', guestName: '彩排小幫手', tableName: '主舞台測試', content: '祝張琮岱 ♥ 廖美雅百年好合，幸福爆棚！🌸🥂' }); showToast('已發送測試彈幕！'); refreshAdminOverview(); };
+    const rstCh = document.getElementById('resetCheersBtn');
+    if (rstCh) rstCh.onclick = async () => { const res = await callApi('updateWeddingSettings', { password: state.passwords.admin, updates: {}, resetCheers: true }); showToast('已歸零男女方集氣分數！'); applyAdminOverview(res); };
+    const rstDemo = document.getElementById('resetDemoBtn');
+    if (rstDemo) rstDemo.onclick = () => { localStorage.removeItem(DEMO_KEY); localStorage.removeItem('wedding_current_guest_id_v2'); state.guestId = ''; showToast('已重置彩排範例資料！'); refreshAdminOverview(); refreshGuestBundle(true); };
+
+    // Guests Tab
+    const gSearch = document.getElementById('adminGuestSearchInput');
+    if (gSearch) gSearch.oninput = e => { state.adminGuestSearch = e.target.value; renderAdminView(); const el = document.getElementById('adminGuestSearchInput'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    root.querySelectorAll('[data-gflt]').forEach(btn => { btn.onclick = () => { state.adminGuestFilter = btn.dataset.gflt; renderAdminView(); }; });
+    const addGBtn = document.getElementById('openAddGuestBtn');
+    if (addGBtn) addGBtn.onclick = () => openAdminGuestModal(null, d.tables);
+    const bulkGBtn = document.getElementById('openBulkGuestBtn');
+    if (bulkGBtn) bulkGBtn.onclick = () => openAdminBulkImportModal();
+    root.querySelectorAll('.edit-guest-btn').forEach(btn => { btn.onclick = () => openAdminGuestModal(d.guests.find(x => x.GuestId === btn.dataset.gid), d.tables); });
+    root.querySelectorAll('.del-guest-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(`確定要刪除賓客「${btn.dataset.gname}」嗎？`)) return;
+        const res = await callApi('adminDeleteGuest', { password: state.passwords.admin, guestId: btn.dataset.gid });
+        showToast('已刪除賓客'); applyAdminOverview(res);
+      };
+    });
+
+    // Tables Tab
+    const addTBtn = document.getElementById('openAddTableBtn');
+    if (addTBtn) addTBtn.onclick = () => openAdminTableModal(null);
+    root.querySelectorAll('.edit-table-btn').forEach(btn => { btn.onclick = () => openAdminTableModal(d.tables.find(x => x.TableId === btn.dataset.tid)); });
+    root.querySelectorAll('.del-table-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(`確定要刪除桌次「${btn.dataset.tid}」嗎？`)) return;
+        const res = await callApi('adminDeleteTable', { password: state.passwords.admin, tableId: btn.dataset.tid });
+        showToast('已刪除桌次'); applyAdminOverview(res);
+      };
+    });
+
+    // Quests Tab
+    const addQBtn = document.getElementById('openAddQuestBtn');
+    if (addQBtn) addQBtn.onclick = () => openAdminQuestModal(null);
+    root.querySelectorAll('.edit-quest-btn').forEach(btn => { btn.onclick = () => openAdminQuestModal(d.quests.find(x => x.QuestId === btn.dataset.qid)); });
+    root.querySelectorAll('.del-quest-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm('確定要刪除此尋寶任務嗎？')) return;
+        const res = await callApi('adminDeleteQuest', { password: state.passwords.admin, questId: btn.dataset.qid });
+        showToast('已刪除任務'); applyAdminOverview(res);
+      };
+    });
+
+    // Quiz Tab
+    const syncQz = document.getElementById('adminSyncQuizBtn');
+    if (syncQz) syncQz.onclick = () => refreshAdminOverview();
     root.querySelectorAll('[data-qact]').forEach(btn => {
       btn.onclick = async () => {
         try {
           const res = await callApi('hostControlQuiz', { password: state.passwords.admin, action: btn.dataset.qact, questionIndex: btn.dataset.qidx ? Number(btn.dataset.qidx) : undefined });
-          state.bundle.quiz = res.quiz; showToast('快問快答狀態已更新：' + res.quiz.state); renderAdminView();
+          state.adminData.quiz = res.quiz; state.bundle.quiz = res.quiz;
+          showToast('快問快答狀態已更新：' + res.quiz.state); renderAdminView();
         } catch (err) { showToast(err.message, true); }
       };
     });
-    document.getElementById('simGroomBtn').onclick = async () => {
-      await callApi('checkInGuest', { guestName: '劉承翰', tableId: 'T1', side: 'groom', title: '琮岱死黨兄弟', avatar: randomAvatarString() });
-      showToast('已模擬男方親友報到！'); refreshGuestBundle(false);
-    };
-    document.getElementById('simBrideBtn').onclick = async () => {
-      await callApi('checkInGuest', { guestName: '蘇怡君', tableId: 'T2', side: 'bride', title: '美雅超強閨蜜', avatar: randomAvatarString() });
-      showToast('已模擬女方親友報到！'); refreshGuestBundle(false);
-    };
-    document.getElementById('simDanmakuBtn').onclick = async () => {
-      await callApi('postWallMessage', { guestId: 'G002', guestName: '彩排小幫手', tableName: '主舞台測試', content: '祝張琮岱 ♥ 廖美雅百年好合，幸福爆棚！🌸🥂' });
-      showToast('已發送測試彈幕！'); refreshGuestBundle(false);
-    };
-    const resetBtn = document.getElementById('resetDemoBtn');
-    if (resetBtn) resetBtn.onclick = () => { localStorage.removeItem(DEMO_KEY); localStorage.removeItem('wedding_current_guest_id_v2'); state.guestId = ''; showToast('已重置彩排資料！'); refreshGuestBundle(false); };
-    document.getElementById('saveSettingsBtn').onclick = async () => {
+    const addQzBtn = document.getElementById('openAddQuizBtn');
+    if (addQzBtn) addQzBtn.onclick = () => openAdminQuizModal(null, d.quizQuestions.length + 1);
+    root.querySelectorAll('.edit-quiz-btn').forEach(btn => { btn.onclick = () => openAdminQuizModal(d.quizQuestions.find(x => Number(x.QuestionIndex) === Number(btn.dataset.qidx))); });
+    root.querySelectorAll('.del-quiz-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(`確定要刪除第 ${btn.dataset.qidx} 題嗎？`)) return;
+        const res = await callApi('adminDeleteQuizQuestion', { password: state.passwords.admin, questionIndex: Number(btn.dataset.qidx) });
+        showToast('已刪除題目'); applyAdminOverview(res);
+      };
+    });
+
+    // Messages Tab
+    root.querySelectorAll('.mod-msg-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (btn.dataset.mode === 'delete' && !confirm('確定要永久刪除此留言？')) return;
+        const res = await callApi('adminModerateMessage', { password: state.passwords.admin, msgId: btn.dataset.mid, mode: btn.dataset.mode });
+        showToast(btn.dataset.mode === 'delete' ? '已刪除留言' : '已切換留言顯示狀態'); applyAdminOverview(res);
+      };
+    });
+
+    // Gifts Tab
+    const expBtn = document.getElementById('exportGiftsCsvBtn');
+    if (expBtn) expBtn.onclick = () => exportGiftsCsv(d.gifts);
+    root.querySelectorAll('.gift-act-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (btn.dataset.mode === 'delete' && !confirm('確定要刪除這筆禮金紀錄嗎？')) return;
+        const res = await callApi('adminManageGift', { password: state.passwords.admin, giftId: btn.dataset.gfid, mode: btn.dataset.mode });
+        showToast(btn.dataset.mode === 'delete' ? '已刪除禮金紀錄' : '已更新喜餅補寄狀態'); applyAdminOverview(res);
+      };
+    });
+
+    // Settings Tab
+    const saveFullBtn = document.getElementById('saveFullSettingsBtn');
+    if (saveFullBtn) {
+      saveFullBtn.onclick = async () => {
+        try {
+          const newAdminPwd = document.getElementById('setAdminPwd').value.trim();
+          const res = await callApi('updateWeddingSettings', {
+            password: state.passwords.admin,
+            updates: {
+              coupleNames: document.getElementById('setCouple').value.trim(),
+              coupleMonogram: document.getElementById('setMonogram').value.trim(),
+              groomName: document.getElementById('setGroom').value.trim(),
+              brideName: document.getElementById('setBride').value.trim(),
+              venueName: document.getElementById('setVenue').value.trim(),
+              targetGiftAmount: Number(document.getElementById('setTarget').value || 680000),
+              weddingDate: document.getElementById('setDate').value,
+              anniversaryDate: document.getElementById('setAnni').value,
+              coupleEmail: document.getElementById('setEmail').value.trim(),
+              bridePassword: document.getElementById('setBridePwd').value.trim(),
+              receptionPassword: document.getElementById('setRecPwd').value.trim(),
+              adminPassword: newAdminPwd
+            }
+          });
+          if (newAdminPwd) state.passwords.admin = newAdminPwd;
+          showToast('所有婚禮設定與密碼已儲存！✨');
+          applyAdminOverview(res);
+        } catch (err) { showToast(err.message, true); }
+      };
+    }
+    const togCap = document.getElementById('toggleCapsulesBtn');
+    if (togCap) togCap.onclick = () => { state.adminShowCapsules = !state.adminShowCapsules; renderAdminView(); };
+    root.querySelectorAll('.del-photo-btn').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm('確定要從共享相簿牆移除這張照片？')) return;
+        const res = await callApi('adminDeletePhoto', { password: state.passwords.admin, photoId: btn.dataset.pid });
+        showToast('已移除照片'); applyAdminOverview(res);
+      };
+    });
+  }
+
+  function openAdminGuestModal(g, tables) {
+    const isEdit = Boolean(g);
+    openModal(`
+      <div class="stack-sm">
+        <h3 class="section-title">${isEdit ? '編輯賓客資料' : '＋ 新增賓客'}</h3>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;"><label>姓名 *</label><input id="mgName" class="input" value="${esc(g ? g.Name : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>手機末三碼</label><input id="mgPhone" class="input" maxlength="4" value="${esc(g ? g.PhoneLast3 : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>所屬陣營</label>
+            <select id="mgSide" class="select">
+              <option value="groom" ${(!g || g.Side !== 'bride') ? 'selected' : ''}>🤵 男方親友（琮岱隊）</option>
+              <option value="bride" ${(g && g.Side === 'bride') ? 'selected' : ''}>👰 女方親友（美雅隊）</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label>桌次</label>
+            <select id="mgTable" class="select">${tables.map(t => `<option value="${esc(t.TableId)}" ${g && g.TableId === t.TableId ? 'selected' : ''}>${esc(t.TableId)}・${esc(t.TableName)}</option>`).join('')}</select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label>專屬稱號</label><input id="mgTitle" class="input" value="${esc(g ? g.Title : '婚禮貴賓')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>積分</label><input id="mgPoints" type="number" class="input" value="${g ? g.Points : 0}"></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label>備註（吃素、兒童椅等）</label><input id="mgNote" class="input" value="${esc(g ? g.Note : '')}"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-top:4px;">
+          <input id="mgChecked" type="checkbox" ${g && g.CheckedIn ? 'checked' : ''}> 已完成現場報到
+        </label>
+        <div class="row-between" style="margin-top:8px;">
+          <button class="btn btn-outline" id="mgCancel">取消</button>
+          <button class="btn btn-primary" id="mgSave">💾 儲存賓客</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('mgCancel').onclick = closeModal;
+    document.getElementById('mgSave').onclick = async () => {
       try {
-        const res = await callApi('updateWeddingSettings', { password: state.passwords.admin, updates: { coupleNames: document.getElementById('setCouple').value.trim(), venueName: document.getElementById('setVenue').value.trim(), weddingDate: document.getElementById('setDate').value, anniversaryDate: document.getElementById('setAnni').value, targetGiftAmount: Number(document.getElementById('setTarget').value || 680000) } });
-        state.bundle.settings = res.settings; document.getElementById('brandCouple').textContent = res.settings.coupleNames; showToast('婚禮設定已更新！');
+        const res = await callApi('adminSaveGuest', {
+          password: state.passwords.admin,
+          guest: {
+            GuestId: g ? g.GuestId : '',
+            Name: document.getElementById('mgName').value.trim(),
+            PhoneLast3: document.getElementById('mgPhone').value.trim(),
+            Side: document.getElementById('mgSide').value,
+            TableId: document.getElementById('mgTable').value,
+            Title: document.getElementById('mgTitle').value.trim(),
+            Points: Number(document.getElementById('mgPoints').value || 0),
+            Note: document.getElementById('mgNote').value.trim(),
+            CheckedIn: document.getElementById('mgChecked').checked
+          }
+        });
+        closeModal(); showToast(isEdit ? '賓客資料已更新！' : '已新增賓客！'); applyAdminOverview(res);
       } catch (err) { showToast(err.message, true); }
     };
-    root.querySelectorAll('.copy-url-btn').forEach(btn => {
-      btn.onclick = async () => { try { await navigator.clipboard.writeText(btn.dataset.url); showToast('已複製網址！'); } catch (e) { showToast('請手動複製', true); } };
-    });
+  }
+
+  function openAdminBulkImportModal() {
+    openModal(`
+      <div class="stack-sm">
+        <h3 class="section-title">📥 批量貼上匯入賓客名單</h3>
+        <p class="section-desc">每行一位賓客，欄位以逗號 <code>,</code> 或 Tab（直接從 Excel 複製貼上）分隔：<br><strong>姓名, 手機末三碼, 桌號, 男/女方, 稱號, 備註</strong></p>
+        <textarea id="bulkGuestText" class="textarea" rows="7" placeholder="王小明, 123, T1, 男方, 大學同學, 吃素&#10;林小美, 456, T2, 女方, 新娘閨蜜, 攜伴1位"></textarea>
+        <div class="row-between">
+          <button class="btn btn-outline" id="bulkCancel">取消</button>
+          <button class="btn btn-primary" id="bulkRunBtn">✨ 立即批量匯入</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('bulkCancel').onclick = closeModal;
+    document.getElementById('bulkRunBtn').onclick = async () => {
+      const raw = document.getElementById('bulkGuestText').value.trim();
+      if (!raw) return showToast('請先貼上名單內容', true);
+      const parsed = raw.split(/\r?\n/).map(line => {
+        const cols = line.split(/[\t,，]/).map(s => s.trim());
+        const sideRaw = cols[3] || '';
+        const side = (sideRaw.includes('女') || sideRaw.toLowerCase() === 'bride') ? 'bride' : 'groom';
+        return { Name: cols[0] || '', PhoneLast3: cols[1] || '', TableId: cols[2] || 'T1', Side: side, Title: cols[4] || '婚禮貴賓', Note: cols[5] || '' };
+      }).filter(x => x.Name);
+      if (!parsed.length) return showToast('解析不到有效賓客姓名', true);
+      try {
+        const res = await callApi('adminBulkImportGuests', { password: state.passwords.admin, guests: parsed });
+        closeModal(); showToast(`成功批量匯入 ${res.importedCount} 位賓客！🎉`); applyAdminOverview(res);
+      } catch (err) { showToast(err.message, true); }
+    };
+  }
+
+  function openAdminTableModal(t) {
+    const isEdit = Boolean(t);
+    openModal(`
+      <div class="stack-sm">
+        <h3 class="section-title">${isEdit ? '編輯桌次與歡迎詞' : '＋ 新增桌次'}</h3>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;"><label>桌號（例如 T7）*</label><input id="mtId" class="input" ${isEdit ? 'readonly' : ''} value="${esc(t ? t.TableId : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>桌名 *</label><input id="mtName" class="input" value="${esc(t ? t.TableName : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>區域說明</label><input id="mtZone" class="input" value="${esc(t ? t.Zone : '宴會區')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>座位人數</label><input id="mtSeats" type="number" class="input" value="${t ? t.Seats : 10}"></div>
+          <div class="field" style="margin-bottom:0;"><label>平面圖 X 座標 (10–90)</label><input id="mtX" type="number" min="5" max="95" class="input" value="${t ? t.PosX : 50}"></div>
+          <div class="field" style="margin-bottom:0;"><label>平面圖 Y 座標 (20–92)</label><input id="mtY" type="number" min="15" max="95" class="input" value="${t ? t.PosY : 50}"></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label>新人給該桌的專屬歡迎詞</label><textarea id="mtMsg" class="textarea" rows="3">${esc(t ? t.WelcomeMessage : '')}</textarea></div>
+        <div class="row-between">
+          <button class="btn btn-outline" id="mtCancel">取消</button>
+          <button class="btn btn-primary" id="mtSave">💾 儲存桌次</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('mtCancel').onclick = closeModal;
+    document.getElementById('mtSave').onclick = async () => {
+      try {
+        const res = await callApi('adminSaveTable', {
+          password: state.passwords.admin,
+          table: {
+            TableId: document.getElementById('mtId').value.trim(),
+            TableName: document.getElementById('mtName').value.trim(),
+            Zone: document.getElementById('mtZone').value.trim(),
+            Seats: Number(document.getElementById('mtSeats').value || 10),
+            PosX: Number(document.getElementById('mtX').value || 50),
+            PosY: Number(document.getElementById('mtY').value || 50),
+            WelcomeMessage: document.getElementById('mtMsg').value.trim()
+          }
+        });
+        closeModal(); showToast('桌次已儲存！'); applyAdminOverview(res);
+      } catch (err) { showToast(err.message, true); }
+    };
+  }
+
+  function openAdminQuestModal(q) {
+    openModal(`
+      <div class="stack-sm">
+        <h3 class="section-title">${q ? '編輯尋寶任務' : '＋ 新增尋寶任務'}</h3>
+        <div class="field" style="margin-bottom:0;"><label>任務標題 *</label><input id="mqTitle" class="input" value="${esc(q ? q.Title : '')}"></div>
+        <div class="field" style="margin-bottom:0;"><label>任務說明</label><textarea id="mqDesc" class="textarea" rows="2">${esc(q ? q.Description : '')}</textarea></div>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;"><label>獎勵積分</label><input id="mqPts" type="number" class="input" value="${q ? q.Points : 150}"></div>
+          <div class="field" style="margin-bottom:0;"><label>解鎖成就徽章名稱</label><input id="mqBadge" class="input" value="${esc(q ? q.BadgeName : '尋寶達人')}"></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label>通關密語（選填，留空則不驗證密語）</label><input id="mqCode" class="input" value="${esc(q ? q.SecretCode : '')}"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;">
+          <input id="mqPhoto" type="checkbox" ${q && q.RequirePhoto ? 'checked' : ''}> 需上傳照片完成任務
+        </label>
+        <div class="row-between">
+          <button class="btn btn-outline" id="mqCancel">取消</button>
+          <button class="btn btn-primary" id="mqSave">💾 儲存任務</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('mqCancel').onclick = closeModal;
+    document.getElementById('mqSave').onclick = async () => {
+      try {
+        const res = await callApi('adminSaveQuest', {
+          password: state.passwords.admin,
+          quest: {
+            QuestId: q ? q.QuestId : '',
+            Title: document.getElementById('mqTitle').value.trim(),
+            Description: document.getElementById('mqDesc').value.trim(),
+            Points: Number(document.getElementById('mqPts').value || 100),
+            BadgeName: document.getElementById('mqBadge').value.trim(),
+            RequirePhoto: document.getElementById('mqPhoto').checked,
+            SecretCode: document.getElementById('mqCode').value.trim()
+          }
+        });
+        closeModal(); showToast('尋寶任務已儲存！'); applyAdminOverview(res);
+      } catch (err) { showToast(err.message, true); }
+    };
+  }
+
+  function openAdminQuizModal(q, nextIdx) {
+    const idx = q ? q.QuestionIndex : nextIdx;
+    openModal(`
+      <div class="stack-sm">
+        <h3 class="section-title">${q ? `編輯第 ${idx} 題` : `＋ 新增第 ${idx} 題`}</h3>
+        <div class="field" style="margin-bottom:0;"><label>題目內容 *</label><input id="qzQ" class="input" value="${esc(q ? q.Question : '')}"></div>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;"><label>選項 A</label><input id="qzA" class="input" value="${esc(q ? q.OptionA : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>選項 B</label><input id="qzB" class="input" value="${esc(q ? q.OptionB : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>選項 C</label><input id="qzC" class="input" value="${esc(q ? q.OptionC : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>選項 D</label><input id="qzD" class="input" value="${esc(q ? q.OptionD : '')}"></div>
+          <div class="field" style="margin-bottom:0;"><label>正確答案</label>
+            <select id="qzAns" class="select">
+              <option value="0" ${q && Number(q.CorrectIndex) === 0 ? 'selected' : ''}>選項 A</option>
+              <option value="1" ${q && Number(q.CorrectIndex) === 1 ? 'selected' : ''}>選項 B</option>
+              <option value="2" ${q && Number(q.CorrectIndex) === 2 ? 'selected' : ''}>選項 C</option>
+              <option value="3" ${q && Number(q.CorrectIndex) === 3 ? 'selected' : ''}>選項 D</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label>答題限時（秒）</label><input id="qzSec" type="number" class="input" value="${q ? q.TimeLimitSec : 20}"></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label>揭曉答案後顯示的新人小故事</label><textarea id="qzStory" class="textarea" rows="2">${esc(q ? q.Story : '')}</textarea></div>
+        <div class="row-between">
+          <button class="btn btn-outline" id="qzCancel">取消</button>
+          <button class="btn btn-primary" id="qzSave">💾 儲存題目</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('qzCancel').onclick = closeModal;
+    document.getElementById('qzSave').onclick = async () => {
+      try {
+        const res = await callApi('adminSaveQuizQuestion', {
+          password: state.passwords.admin,
+          question: {
+            QuestionIndex: idx,
+            Question: document.getElementById('qzQ').value.trim(),
+            OptionA: document.getElementById('qzA').value.trim(),
+            OptionB: document.getElementById('qzB').value.trim(),
+            OptionC: document.getElementById('qzC').value.trim(),
+            OptionD: document.getElementById('qzD').value.trim(),
+            CorrectIndex: Number(document.getElementById('qzAns').value || 0),
+            TimeLimitSec: Number(document.getElementById('qzSec').value || 20),
+            Story: document.getElementById('qzStory').value.trim()
+          }
+        });
+        closeModal(); showToast('快問快答題目已儲存！'); applyAdminOverview(res);
+      } catch (err) { showToast(err.message, true); }
+    };
+  }
+
+  function exportGiftsCsv(gifts) {
+    const headers = ['禮金編號', '時間', '賓客姓名', '金額', '支付方式', '多人合包', '合包名單', '需補寄喜餅', '現場已領喜餅', '經手人員', '備註'];
+    const escCsv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = gifts.map(g => [
+      g.GiftId, g.Timestamp, g.GuestName, g.Amount, g.Method,
+      g.IsGroupGift ? '是' : '否', g.GroupMembers || '',
+      g.NeedShipCake ? '需補寄' : '否', g.CakeTaken ? '已領' : '否',
+      g.StaffName || '', g.Note || ''
+    ].map(escCsv).join(','));
+    const csv = '\uFEFF' + [headers.map(escCsv).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `婚禮禮金對帳表_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    showToast('已匯出 Excel 專用 UTF-8 CSV 禮金對帳表！📤');
   }
 
   function renderRoleLogin(root, role, title, desc, demoHint) {
@@ -3370,7 +4524,7 @@ body.mode-screen .env-badge {
       try {
         if (role === 'bride') { state.brideData = await callApi('getBrideDashboardData', pwd); state.passwords.bride = pwd; state.pollTimer = setInterval(refreshBrideDashboard, 5000); }
         else if (role === 'reception') { state.receptionData = await callApi('getReceptionData', pwd); state.passwords.reception = pwd; }
-        else if (role === 'admin') { await callApi('updateWeddingSettings', { password: pwd, updates: {} }); state.passwords.admin = pwd; }
+        else if (role === 'admin') { state.adminData = await callApi('adminGetOverview', pwd); state.passwords.admin = pwd; }
         showToast('驗證成功！'); render();
       } catch (err) { showToast(err.message || '密碼不正確', true); btn.disabled = false; }
     };

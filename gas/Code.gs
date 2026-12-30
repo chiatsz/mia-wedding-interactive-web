@@ -155,6 +155,32 @@ function dispatchApiAction_(action, payload) {
       return submitTimeCapsule(payload || {});
     case 'updateWeddingSettings':
       return updateWeddingSettings(payload || {});
+    case 'adminGetOverview':
+      return adminGetOverview(typeof payload === 'string' ? payload : (payload && payload.password) || '');
+    case 'adminSaveGuest':
+      return adminSaveGuest(payload || {});
+    case 'adminDeleteGuest':
+      return adminDeleteGuest(payload || {});
+    case 'adminBulkImportGuests':
+      return adminBulkImportGuests(payload || {});
+    case 'adminSaveTable':
+      return adminSaveTable(payload || {});
+    case 'adminDeleteTable':
+      return adminDeleteTable(payload || {});
+    case 'adminSaveQuest':
+      return adminSaveQuest(payload || {});
+    case 'adminDeleteQuest':
+      return adminDeleteQuest(payload || {});
+    case 'adminSaveQuizQuestion':
+      return adminSaveQuizQuestion(payload || {});
+    case 'adminDeleteQuizQuestion':
+      return adminDeleteQuizQuestion(payload || {});
+    case 'adminModerateMessage':
+      return adminModerateMessage(payload || {});
+    case 'adminManageGift':
+      return adminManageGift(payload || {});
+    case 'adminDeletePhoto':
+      return adminDeletePhoto(payload || {});
     default:
       throw new Error('未知的 API action: ' + action);
   }
@@ -1195,20 +1221,369 @@ function sendScheduledTimeCapsules() {
 }
 
 // ============================================================================
-// 管理員設定更新 API
+// 管理員全功能後台 CRUD API
 // ============================================================================
 function updateWeddingSettings(payload) {
   const auth = verifyRolePassword('admin', payload.password);
   if (!auth.ok) throw new Error(auth.message);
 
-  const allowedKeys = ['coupleNames', 'coupleMonogram', 'weddingDate', 'anniversaryDate', 'venueName', 'targetGiftAmount', 'coupleEmail'];
-  allowedKeys.forEach(function (k) {
-    if (payload.updates && payload.updates[k] !== undefined) {
-      setSettingValue_(k, String(payload.updates[k]));
+  return withLock_(function () {
+    const allowedKeys = [
+      'coupleNames', 'coupleMonogram', 'groomName', 'brideName',
+      'weddingDate', 'anniversaryDate', 'venueName', 'targetGiftAmount',
+      'coupleEmail', 'bridePassword', 'receptionPassword', 'adminPassword',
+      'groomCheers', 'brideCheers'
+    ];
+    allowedKeys.forEach(function (k) {
+      if (payload.updates && payload.updates[k] !== undefined && String(payload.updates[k]).trim() !== '') {
+        setSettingValue_(k, String(payload.updates[k]).trim());
+      }
+    });
+    if (payload.resetCheers) {
+      setSettingValue_('groomCheers', '0');
+      setSettingValue_('brideCheers', '0');
     }
+    return { ok: true, settings: getPublicSettings(), overview: adminGetOverview(payload.updates && payload.updates.adminPassword ? payload.updates.adminPassword : payload.password) };
   });
+}
 
-  return { ok: true, settings: getPublicSettings() };
+function adminGetOverview(password) {
+  const auth = verifyRolePassword('admin', password);
+  if (!auth.ok) throw new Error(auth.message);
+
+  const settingsMap = getSettingsMap_();
+  const publicSettings = getPublicSettings();
+  const tables = readTableObjects_(SHEETS.TABLES);
+  const guests = readTableObjects_(SHEETS.GUESTS);
+  const gifts = readTableObjects_(SHEETS.GIFTS);
+  const quests = readTableObjects_(SHEETS.QUESTS);
+  const messages = readTableObjects_(SHEETS.MESSAGES);
+  const quizQuestions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
+  const photos = readTableObjects_(SHEETS.PHOTOS);
+  const timeCapsules = readTableObjects_(SHEETS.TIME_CAPSULES);
+
+  const giftTotal = gifts.reduce(function (s, g) { return s + Number(g.Amount || 0); }, 0);
+  const target = Number(publicSettings.targetGiftAmount || 680000);
+
+  return {
+    settings: Object.assign({}, publicSettings, {
+      coupleEmail: settingsMap.coupleEmail || '',
+      bridePassword: settingsMap.bridePassword || '5201314',
+      receptionPassword: settingsMap.receptionPassword || '8888',
+      adminPassword: settingsMap.adminPassword || 'admin2026',
+      groomCheers: Number(settingsMap.groomCheers || 0),
+      brideCheers: Number(settingsMap.brideCheers || 0)
+    }),
+    summary: {
+      totalGuests: guests.length,
+      checkedInGuests: guests.filter(function (g) { return toBool_(g.CheckedIn); }).length,
+      totalTables: tables.length,
+      giftTotal: giftTotal,
+      giftCount: gifts.length,
+      giftTarget: target,
+      giftPct: target > 0 ? Math.min(100, Math.round((giftTotal / target) * 1000) / 10) : 0,
+      needShipCakeCount: gifts.filter(function (g) { return toBool_(g.NeedShipCake); }).length,
+      messageCount: messages.length,
+      photoCount: photos.length,
+      timeCapsuleCount: timeCapsules.length
+    },
+    tables: tables,
+    guests: guests.map(function (g) {
+      return Object.assign(sanitizeGuestPublic_(g), { Note: g.Note || '' });
+    }),
+    gifts: gifts.slice().reverse(),
+    quests: quests,
+    messages: messages.slice().reverse(),
+    quizQuestions: quizQuestions,
+    quiz: getQuizStatus(''),
+    photos: photos.slice().reverse(),
+    timeCapsules: timeCapsules.slice().reverse(),
+    teamBattle: buildTeamBattle_(guests, settingsMap)
+  };
+}
+
+function adminSaveGuest(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const g = payload.guest || {};
+  const name = String(g.Name || '').trim();
+  if (!name) throw new Error('請輸入賓客姓名');
+
+  return withLock_(function () {
+    const sheet = getSheet_(SHEETS.GUESTS);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const col = indexMap_(headers);
+
+    let rowIdx = -1;
+    if (g.GuestId) {
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][col.GuestId]) === String(g.GuestId)) { rowIdx = i; break; }
+      }
+    }
+
+    const side = String(g.Side || 'groom') === 'bride' ? 'bride' : 'groom';
+    if (rowIdx === -1) {
+      const newId = String(g.GuestId || '').trim() || ('G' + String(100 + data.length).slice(-3));
+      const rowObj = {
+        GuestId: newId,
+        Name: name,
+        PhoneLast3: String(g.PhoneLast3 || '').trim(),
+        TableId: String(g.TableId || 'T1').trim(),
+        Side: side,
+        Title: String(g.Title || '婚禮貴賓').trim(),
+        Avatar: String(g.Avatar || 'shiba|crown|sparkle|bowtie|rose'),
+        CheckedIn: Boolean(g.CheckedIn),
+        CheckInTime: g.CheckedIn ? new Date().toISOString() : '',
+        Points: Number(g.Points || 0),
+        Badges: String(g.Badges || ''),
+        Note: String(g.Note || '').trim()
+      };
+      sheet.appendRow(headers.map(function (h) { return rowObj[h] !== undefined ? rowObj[h] : ''; }));
+    } else {
+      const r = rowIdx + 1;
+      sheet.getRange(r, col.Name + 1).setValue(name);
+      if (col.PhoneLast3 !== undefined) sheet.getRange(r, col.PhoneLast3 + 1).setValue(String(g.PhoneLast3 || '').trim());
+      if (col.TableId !== undefined) sheet.getRange(r, col.TableId + 1).setValue(String(g.TableId || 'T1').trim());
+      if (col.Side !== undefined) sheet.getRange(r, col.Side + 1).setValue(side);
+      if (col.Title !== undefined) sheet.getRange(r, col.Title + 1).setValue(String(g.Title || '婚禮貴賓').trim());
+      if (col.CheckedIn !== undefined && g.CheckedIn !== undefined) {
+        sheet.getRange(r, col.CheckedIn + 1).setValue(Boolean(g.CheckedIn));
+        if (Boolean(g.CheckedIn) && !data[rowIdx][col.CheckInTime]) {
+          sheet.getRange(r, col.CheckInTime + 1).setValue(new Date().toISOString());
+        }
+      }
+      if (col.Points !== undefined && g.Points !== undefined) sheet.getRange(r, col.Points + 1).setValue(Number(g.Points || 0));
+      if (col.Note !== undefined) sheet.getRange(r, col.Note + 1).setValue(String(g.Note || '').trim());
+    }
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminDeleteGuest(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    deleteRowById_(SHEETS.GUESTS, 'GuestId', payload.guestId);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminBulkImportGuests(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const items = payload.guests || [];
+  if (!items.length) throw new Error('沒有可匯入的賓客資料');
+
+  return withLock_(function () {
+    const sheet = getSheet_(SHEETS.GUESTS);
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    let seq = data.length + 100;
+    const rowsToAppend = [];
+
+    items.forEach(function (g) {
+      const name = String(g.Name || '').trim();
+      if (!name) return;
+      seq++;
+      const rowObj = {
+        GuestId: 'G' + String(seq).slice(-3),
+        Name: name,
+        PhoneLast3: String(g.PhoneLast3 || '').trim(),
+        TableId: String(g.TableId || 'T1').trim(),
+        Side: String(g.Side || 'groom') === 'bride' ? 'bride' : 'groom',
+        Title: String(g.Title || '婚禮貴賓').trim(),
+        Avatar: 'shiba|crown|sparkle|bowtie|rose',
+        CheckedIn: false,
+        CheckInTime: '',
+        Points: 0,
+        Badges: '',
+        Note: String(g.Note || '').trim()
+      };
+      rowsToAppend.push(headers.map(function (h) { return rowObj[h] !== undefined ? rowObj[h] : ''; }));
+    });
+
+    if (rowsToAppend.length > 0) {
+      sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, headers.length).setValues(rowsToAppend);
+    }
+    return { ok: true, importedCount: rowsToAppend.length, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminSaveTable(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const t = payload.table || {};
+  const tableId = String(t.TableId || '').trim();
+  const tableName = String(t.TableName || '').trim();
+  if (!tableId || !tableName) throw new Error('請輸入桌號與桌名');
+
+  return withLock_(function () {
+    const sheet = getSheet_(SHEETS.TABLES);
+    const data = sheet.getDataRange().getValues();
+    const col = indexMap_(data[0]);
+    let rowIdx = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][col.TableId]) === tableId) { rowIdx = i; break; }
+    }
+    const vals = [tableId, tableName, String(t.Zone || '宴會區'), Number(t.PosX || 50), Number(t.PosY || 50), Number(t.Seats || 10), String(t.WelcomeMessage || '')];
+    if (rowIdx === -1) sheet.appendRow(vals);
+    else sheet.getRange(rowIdx + 1, 1, 1, vals.length).setValues([vals]);
+
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminDeleteTable(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    deleteRowById_(SHEETS.TABLES, 'TableId', payload.tableId);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminSaveQuest(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const q = payload.quest || {};
+  const title = String(q.Title || '').trim();
+  if (!title) throw new Error('請輸入任務標題');
+
+  return withLock_(function () {
+    const sheet = getSheet_(SHEETS.QUESTS);
+    const data = sheet.getDataRange().getValues();
+    const col = indexMap_(data[0]);
+    const qid = String(q.QuestId || '').trim() || ('Q' + String(10 + data.length).slice(-2));
+    let rowIdx = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][col.QuestId]) === qid) { rowIdx = i; break; }
+    }
+    const vals = [qid, title, String(q.Description || ''), Number(q.Points || 100), String(q.BadgeName || '任務達人'), Boolean(q.RequirePhoto), String(q.SecretCode || '').trim()];
+    if (rowIdx === -1) sheet.appendRow(vals);
+    else sheet.getRange(rowIdx + 1, 1, 1, vals.length).setValues([vals]);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminDeleteQuest(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    deleteRowById_(SHEETS.QUESTS, 'QuestId', payload.questId);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminSaveQuizQuestion(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const q = payload.question || {};
+  if (!String(q.Question || '').trim()) throw new Error('請輸入題目內容');
+
+  return withLock_(function () {
+    const sheet = getSheet_(SHEETS.QUIZ_QUESTIONS);
+    const data = sheet.getDataRange().getValues();
+    const qIdx = Number(q.QuestionIndex || data.length);
+    let rowIdx = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (Number(data[i][0]) === qIdx) { rowIdx = i; break; }
+    }
+    const vals = [
+      qIdx,
+      String(q.Question || '').trim(),
+      String(q.OptionA || '').trim(),
+      String(q.OptionB || '').trim(),
+      String(q.OptionC || '').trim(),
+      String(q.OptionD || '').trim(),
+      Number(q.CorrectIndex || 0),
+      Number(q.TimeLimitSec || 20),
+      String(q.Story || '').trim()
+    ];
+    if (rowIdx === -1) sheet.appendRow(vals);
+    else sheet.getRange(rowIdx + 1, 1, 1, vals.length).setValues([vals]);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminDeleteQuizQuestion(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    deleteRowById_(SHEETS.QUIZ_QUESTIONS, 'QuestionIndex', payload.questionIndex);
+    // 重新連續編號
+    const sheet = getSheet_(SHEETS.QUIZ_QUESTIONS);
+    const last = sheet.getLastRow();
+    for (let r = 2; r <= last; r++) {
+      sheet.getRange(r, 1).setValue(r - 1);
+    }
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminModerateMessage(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    if (payload.mode === 'delete') {
+      deleteRowById_(SHEETS.MESSAGES, 'MsgId', payload.msgId);
+    } else {
+      const sheet = getSheet_(SHEETS.MESSAGES);
+      const data = sheet.getDataRange().getValues();
+      const col = indexMap_(data[0]);
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][col.MsgId]) === String(payload.msgId)) {
+          sheet.getRange(i + 1, col.Approved + 1).setValue(!toBool_(data[i][col.Approved]));
+          break;
+        }
+      }
+    }
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminManageGift(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    if (payload.mode === 'delete') {
+      deleteRowById_(SHEETS.GIFTS, 'GiftId', payload.giftId);
+    } else if (payload.mode === 'toggleCake') {
+      const sheet = getSheet_(SHEETS.GIFTS);
+      const data = sheet.getDataRange().getValues();
+      const col = indexMap_(data[0]);
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][col.GiftId]) === String(payload.giftId)) {
+          sheet.getRange(i + 1, col.NeedShipCake + 1).setValue(!toBool_(data[i][col.NeedShipCake]));
+          break;
+        }
+      }
+    }
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function adminDeletePhoto(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  return withLock_(function () {
+    deleteRowById_(SHEETS.PHOTOS, 'PhotoId', payload.photoId);
+    return { ok: true, overview: adminGetOverview(payload.password) };
+  });
+}
+
+function deleteRowById_(sheetName, idColName, targetId) {
+  const sheet = getSheet_(sheetName);
+  const data = sheet.getDataRange().getValues();
+  const col = indexMap_(data[0]);
+  const cIdx = col[idColName];
+  if (cIdx === undefined) return;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][cIdx]) === String(targetId)) {
+      sheet.deleteRow(i + 1);
+      return;
+    }
+  }
 }
 
 // ============================================================================
