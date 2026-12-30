@@ -7,5 +7,5 @@
  * 3. 若留空，網頁會自動以「離線彩排預覽模式」運行，方便在正式串接前直接展示與測試
  */
 window.WEDDING_CONFIG = {
-  GAS_API_URL: ''
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbyE8cJwkClhz-rp5ZdsuTzLfCT2QdgXsIALFhbUGMyjPNCko-LOU_Iw2zQImUesVr7zuA/exec'
 };
