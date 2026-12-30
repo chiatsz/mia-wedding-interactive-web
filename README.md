@@ -70,11 +70,30 @@
 
 ---
 
-## 🔗 婚禮各端入口參數
+## 🔗 婚禮各控台獨立專頁網址
 
-假設 GitHub Pages 網址為 `BASE_URL`：
-- **賓客互動與報到頁**：`BASE_URL?view=guest`（專屬 QR 可加 `&guest=G001`）
-- **紅毯大螢幕投影頁**：`BASE_URL?view=screen`
-- **收禮桌防呆輸入頁**：`BASE_URL?view=reception`（預設密碼 `8888`）
-- **新娘專屬安心儀表板**：`BASE_URL?view=bride`（預設密碼 `5201314`）
-- **主持人與系統後台**：`BASE_URL?view=admin`（預設密碼 `admin2026`）
+每個角色與後台管理功能皆已拆分為獨立頁面，彼此隔離、無跨角色干擾（假設 GitHub Pages 網址為 `BASE_URL` = `https://chiatsz.github.io/mia-wedding-interactive-web/`）：
+
+### 一、現場四大角色獨立專頁＋控台總入口
+| 控台專頁 | 獨立網址 | 使用對象／預設密碼 |
+| :--- | :--- | :--- |
+| 🎀 賓客報到與互動專頁 | `BASE_URL/index.html`（個人 QR 可加 `?guest=G001`） | 印在迎賓立牌／桌卡（純賓客視角，無後台按鈕） |
+| 🧧 收禮桌防呆輸入專頁 | `BASE_URL/reception.html` | 招待平板（預設密碼 `8888`） |
+| 👰 新娘專屬安心儀表板 | `BASE_URL/bride.html` | 新娘手機（預設密碼 `5201314`） |
+| ✨ 紅毯大螢幕投影專頁 | `BASE_URL/screen.html` | 宴會廳投影機／主螢幕 |
+| 💒 工作人員控台總入口 | `BASE_URL/portal.html` | 新人與總招待書籤入口（整合所有控台連結） |
+
+### 二、管理後台八大獨立控台專頁（預設密碼 `admin2026`，同瀏覽器免重登）
+| 後台控台 | 獨立網址 | 功能說明 |
+| :--- | :--- | :--- |
+| 📊 後台總覽與連線 | `BASE_URL/admin.html` | 即時數據總覽、GAS API 測試連線、QR 網址 |
+| 👥 賓客名單管理控台 | `BASE_URL/admin-guests.html` | 賓客增刪改、Excel 批量貼上匯入、專屬連結 |
+| 🧧 禮金帳冊對帳控台 | `BASE_URL/admin-gifts.html` | 禮金明細、喜餅補寄結案、匯出 Excel CSV |
+| 🪑 桌次與座位圖控台 | `BASE_URL/admin-tables.html` | 桌次歡迎詞管理、即時 SVG 座位平面圖編輯 |
+| 🧭 尋寶任務管理控台 | `BASE_URL/admin-quests.html` | 破冰任務、點數、徽章、拍照與通關密語設定 |
+| ⚡ 快問快答主持控台 | `BASE_URL/admin-quiz.html` | 主持人現場遙控器與題庫增刪改 |
+| 💬 祝福牆審核控台 | `BASE_URL/admin-messages.html` | 祝福留言審核、一鍵隱藏／恢復上牆／刪除 |
+| ⚙️ 設定・相簿與膠囊 | `BASE_URL/admin-settings.html` | 婚禮資訊、尾款目標、三組密碼、相簿與膠囊 |
+
+> 🧪 若想在單一頁面快速切換所有視角彩排測試，可開啟 `BASE_URL/preview.html`。
+

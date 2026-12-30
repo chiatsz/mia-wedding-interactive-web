@@ -911,12 +911,69 @@
   // ==========================================================================
   // 4. 全域狀態與共用工具
   // ==========================================================================
+  const ADMIN_PAGE_FILES = {
+    overview: 'admin.html',
+    guests: 'admin-guests.html',
+    tables: 'admin-tables.html',
+    quests: 'admin-quests.html',
+    quiz: 'admin-quiz.html',
+    messages: 'admin-messages.html',
+    gifts: 'admin-gifts.html',
+    settings: 'admin-settings.html'
+  };
+
+  const CONSOLE_PAGE_FILES = {
+    guest: 'index.html',
+    reception: 'reception.html',
+    bride: 'bride.html',
+    screen: 'screen.html',
+    admin: 'admin.html',
+    portal: 'portal.html',
+    preview: 'preview.html'
+  };
+
+  function getSavedRolePwd(role) {
+    try { return sessionStorage.getItem('wedding_pwd_' + role + '_v2') || ''; } catch (e) { return ''; }
+  }
+  function setSavedRolePwd(role, pwd) {
+    try {
+      if (pwd) sessionStorage.setItem('wedding_pwd_' + role + '_v2', pwd);
+      else sessionStorage.removeItem('wedding_pwd_' + role + '_v2');
+    } catch (e) {}
+  }
+
+  function getDirectoryBaseUrl() {
+    const clean = window.location.href.split('#')[0].split('?')[0];
+    if (IS_GAS) return clean;
+    if (clean.endsWith('/')) return clean;
+    return clean.replace(/[^/]*$/, '');
+  }
+
+  function getConsoleUrl(target, queryStr) {
+    const base = getDirectoryBaseUrl();
+    if (IS_GAS) {
+      if (ADMIN_PAGE_FILES[target]) {
+        return base + '?view=admin&tab=' + target + (queryStr ? '&' + queryStr : '');
+      }
+      const viewName = target === 'portal' ? 'admin' : target;
+      return base + '?view=' + viewName + (queryStr ? '&' + queryStr : '');
+    }
+    const file = CONSOLE_PAGE_FILES[target] || ADMIN_PAGE_FILES[target] || 'index.html';
+    return base + file + (queryStr ? '?' + queryStr : '');
+  }
+
   const state = {
     view: 'guest',
+    locked: false,
+    adminMultiPage: false,
     guestTab: 'seat',
     guestId: localStorage.getItem('wedding_current_guest_id_v2') || '',
     bundle: null,
-    passwords: { bride: '', reception: '', admin: '' },
+    passwords: {
+      bride: getSavedRolePwd('bride'),
+      reception: getSavedRolePwd('reception'),
+      admin: getSavedRolePwd('admin')
+    },
     brideData: null,
     brideShowList: false,
     receptionData: null,
@@ -1009,11 +1066,27 @@
     const boot = window.__WEDDING_BOOT__ || {};
     const bootView = (boot.initialView && !boot.initialView.includes('<?')) ? boot.initialView : '';
     const bootGuest = (boot.initialGuestId && !boot.initialGuestId.includes('<?')) ? boot.initialGuestId : '';
+    const bootTab = (boot.initialTab && !boot.initialTab.includes('<?')) ? boot.initialTab : '';
 
-    state.view = urlParams.get('view') || bootView || 'guest';
+    state.locked = Boolean(boot.locked);
+    state.adminMultiPage = Boolean(boot.adminMultiPage);
+    state.view = state.locked ? (bootView || 'guest') : (urlParams.get('view') || bootView || 'guest');
     if (urlParams.get('guest') || bootGuest) state.guestId = urlParams.get('guest') || bootGuest;
 
-    document.querySelectorAll('.role-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    const requestedTab = bootTab || urlParams.get('tab') || '';
+    const validAdminTabs = Object.keys(ADMIN_PAGE_FILES);
+    const validGuestTabs = ['seat', 'quests', 'wall', 'quiz', 'booth', 'capsule'];
+    if (state.view === 'admin' && validAdminTabs.includes(requestedTab)) {
+      state.adminTab = requestedTab;
+    } else if (state.view === 'guest' && validGuestTabs.includes(requestedTab)) {
+      state.guestTab = requestedTab;
+    }
+
+    if (state.locked) {
+      document.querySelectorAll('.role-btn[data-view]').forEach(btn => btn.classList.add('hidden'));
+    } else {
+      document.querySelectorAll('.role-btn[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    }
     document.querySelectorAll('.guest-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => { stopBoothCamera(); state.guestTab = btn.dataset.tab; updateGuestBottomNav(); render(); });
     });
@@ -2272,7 +2345,13 @@
   // ==========================================================================
   async function refreshReception() {
     try { state.receptionData = await callApi('getReceptionData', state.passwords.reception); if (state.view === 'reception') renderReceptionView(); }
-    catch (err) { showToast(err.message, true); }
+    catch (err) {
+      if (String(err.message || '').includes('密碼')) {
+        state.passwords.reception = ''; state.receptionData = null; setSavedRolePwd('reception', '');
+        if (state.view === 'reception') renderReceptionView();
+      }
+      showToast(err.message, true);
+    }
   }
 
   function renderReceptionView() {
@@ -2290,7 +2369,7 @@
       <div class="stack-md">
         <div class="row-between" style="flex-wrap:wrap;">
           <div><h1 class="section-title" style="font-size:25px;">🧧 收禮桌防呆登錄介面</h1><p class="section-desc">快速關鍵字帶出賓客，一鍵標註合包／補寄喜餅，送出前必經大字體確認。</p></div>
-          <div class="row-wrap"><span class="tag tag-rose" style="font-size:14px;padding:6px 14px;">已登錄 ${data.giftCount} 筆｜累計 ${fmtMoney(data.totalAmount)}</span><button class="btn btn-outline btn-sm" id="recRefreshBtn">同步試算表</button></div>
+          <div class="row-wrap"><span class="tag tag-rose" style="font-size:14px;padding:6px 14px;">已登錄 ${data.giftCount} 筆｜累計 ${fmtMoney(data.totalAmount)}</span><button class="btn btn-outline btn-sm" id="recRefreshBtn">同步試算表</button><button class="btn btn-danger-outline btn-sm" id="recLogoutBtn">登出</button></div>
         </div>
 
         <div class="grid-2" style="align-items:start;">
@@ -2359,6 +2438,7 @@
     `;
 
     document.getElementById('recRefreshBtn').onclick = refreshReception;
+    document.getElementById('recLogoutBtn').onclick = () => { state.passwords.reception = ''; state.receptionData = null; setSavedRolePwd('reception', ''); render(); };
     document.getElementById('recSearchInput').oninput = e => { f.search = e.target.value; renderReceptionView(); const inp = document.getElementById('recSearchInput'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } };
     root.querySelectorAll('.search-item').forEach(btn => {
       btn.onclick = () => { const g = data.guests.find(x => x.GuestId === btn.dataset.gid); if (!g) return; f.selectedGuestId = g.GuestId; f.guestName = g.Name; renderReceptionView(); };
@@ -2408,7 +2488,13 @@
   async function refreshBrideDashboard() {
     if (!state.passwords.bride) return;
     try { state.brideData = await callApi('getBrideDashboardData', state.passwords.bride); if (state.view === 'bride') renderBrideView(); }
-    catch (err) { showToast(err.message, true); }
+    catch (err) {
+      if (String(err.message || '').includes('密碼')) {
+        state.passwords.bride = ''; state.brideData = null; setSavedRolePwd('bride', '');
+        if (state.view === 'bride') renderBrideView();
+      }
+      showToast(err.message, true);
+    }
   }
 
   function renderBrideView() {
@@ -2432,6 +2518,7 @@
           <div class="row-wrap" style="justify-content:center;margin-top:16px;">
             <span class="tag tag-neutral">每 5 秒自動同步・最後更新 ${fmtTime(d.updatedAt)}</span>
             <button class="btn btn-outline btn-sm" id="brideManualRefresh">立即重整</button>
+            <button class="btn btn-danger-outline btn-sm" id="brideLogoutBtn">登出</button>
           </div>
         </section>
 
@@ -2452,6 +2539,7 @@
       </div>
     `;
     document.getElementById('brideManualRefresh').onclick = refreshBrideDashboard;
+    document.getElementById('brideLogoutBtn').onclick = () => { state.passwords.bride = ''; state.brideData = null; setSavedRolePwd('bride', ''); stopBackgroundTimers(); render(); };
     document.getElementById('toggleBrideListBtn').onclick = () => { state.brideShowList = !state.brideShowList; renderBrideView(); };
   }
 
@@ -2470,6 +2558,10 @@
       }
       if (state.view === 'admin') renderAdminView();
     } catch (err) {
+      if (String(err.message || '').includes('密碼')) {
+        state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', '');
+        if (state.view === 'admin') renderAdminView();
+      }
       showToast('後台資料載入失敗：' + err.message, true);
     }
   }
@@ -2483,7 +2575,17 @@
   function renderAdminView() {
     const root = document.getElementById('appRoot');
     if (!state.passwords.admin) {
-      renderRoleLogin(root, 'admin', '🛠️ 婚禮全功能管理後台', '管理賓客名單、桌次平面圖、尋寶任務、快問快答題庫與遙控、祝福牆審核、禮金對帳匯出與系統設定。', 'admin2026');
+      const tabTitles = {
+        overview: '🛠️ 婚禮管理後台・總覽控台',
+        guests: '👥 婚禮後台・賓客名單控台',
+        tables: '🪑 婚禮後台・桌次座位控台',
+        quests: '🧭 婚禮後台・尋寶任務控台',
+        quiz: '⚡ 婚禮後台・快問快答主持控台',
+        messages: '💬 婚禮後台・祝福審核控台',
+        gifts: '🧧 婚禮後台・禮金對帳控台',
+        settings: '⚙️ 婚禮後台・系統設定與相簿控台'
+      };
+      renderRoleLogin(root, 'admin', tabTitles[state.adminTab] || '🛠️ 婚禮全功能管理後台', '輸入後台密碼即可進入（同瀏覽器切換各後台獨立分頁免重複輸入密碼）。', 'admin2026');
       return;
     }
     const d = state.adminData;
@@ -2494,15 +2596,16 @@
     }
 
     const tabs = [
-      { id: 'overview', label: '📊 總覽與連線' },
-      { id: 'guests', label: `👥 賓客名單 (${d.guests.length})` },
-      { id: 'tables', label: `🪑 桌次座位 (${d.tables.length})` },
-      { id: 'quests', label: `🧭 尋寶任務 (${d.quests.length})` },
-      { id: 'quiz', label: `⚡ 快問快答 (${d.quizQuestions.length})` },
-      { id: 'messages', label: `💬 祝福審核 (${d.messages.length})` },
-      { id: 'gifts', label: `🧧 禮金對帳 (${d.gifts.length})` },
-      { id: 'settings', label: '⚙️ 設定與相簿膠囊' }
+      { id: 'overview', label: '📊 總覽與連線', heading: '總覽與控台導覽' },
+      { id: 'guests', label: `👥 賓客名單 (${d.guests.length})`, heading: '賓客名單控台' },
+      { id: 'tables', label: `🪑 桌次座位 (${d.tables.length})`, heading: '桌次與座位平面圖控台' },
+      { id: 'quests', label: `🧭 尋寶任務 (${d.quests.length})`, heading: '尋寶任務控台' },
+      { id: 'quiz', label: `⚡ 快問快答 (${d.quizQuestions.length})`, heading: '快問快答主持控台' },
+      { id: 'messages', label: `💬 祝福審核 (${d.messages.length})`, heading: '祝福牆審核控台' },
+      { id: 'gifts', label: `🧧 禮金對帳 (${d.gifts.length})`, heading: '禮金帳冊與喜餅對帳控台' },
+      { id: 'settings', label: '⚙️ 設定與相簿膠囊', heading: '系統設定・相簿與時光膠囊' }
     ];
+    const currentTabObj = tabs.find(t => t.id === state.adminTab) || tabs[0];
 
     let tabBody = '';
     if (state.adminTab === 'overview') tabBody = renderAdminOverviewTab(d);
@@ -2519,16 +2622,20 @@
         <div class="row-between" style="flex-wrap:wrap;">
           <div>
             <div class="font-script" style="font-size:21px;color:var(--blue-deep);line-height:1;">Wedding Back-Office Console</div>
-            <h1 class="section-title" style="font-size:26px;">🛠️ ${esc(d.settings.coupleNames)}・婚禮管理後台</h1>
+            <h1 class="section-title" style="font-size:26px;">🛠️ ${esc(d.settings.coupleNames)}・${state.adminMultiPage ? esc(currentTabObj.heading) : '婚禮管理後台'}</h1>
           </div>
           <div class="row-wrap">
+            ${state.adminMultiPage ? '<a class="btn btn-outline btn-sm" href="./portal.html">💒 控台總入口</a>' : ''}
             <button class="btn btn-outline btn-sm" id="adminRefreshBtn">🔄 重新同步</button>
             <button class="btn btn-danger-outline btn-sm" id="adminLogoutBtn">登出後台</button>
           </div>
         </div>
 
-        <nav class="admin-tabs" aria-label="後台管理分頁">
-          ${tabs.map(t => `<button class="admin-tab-btn ${state.adminTab === t.id ? 'active' : ''}" data-atab="${t.id}">${t.label}</button>`).join('')}
+        <nav class="admin-tabs" aria-label="後台管理獨立分頁">
+          ${tabs.map(t => state.adminMultiPage
+            ? `<a class="admin-tab-btn ${state.adminTab === t.id ? 'active' : ''}" href="./${ADMIN_PAGE_FILES[t.id]}">${t.label}</a>`
+            : `<button class="admin-tab-btn ${state.adminTab === t.id ? 'active' : ''}" data-atab="${t.id}">${t.label}</button>`
+          ).join('')}
         </nav>
 
         <div id="adminTabContent" class="stack-md">${tabBody}</div>
@@ -2536,10 +2643,12 @@
     `;
 
     document.getElementById('adminRefreshBtn').onclick = () => { refreshAdminOverview(); showToast('已同步最新資料！'); };
-    document.getElementById('adminLogoutBtn').onclick = () => { state.passwords.admin = ''; state.adminData = null; render(); };
-    root.querySelectorAll('[data-atab]').forEach(btn => {
-      btn.onclick = () => { state.adminTab = btn.dataset.atab; renderAdminView(); };
-    });
+    document.getElementById('adminLogoutBtn').onclick = () => { state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', ''); render(); };
+    if (!state.adminMultiPage) {
+      root.querySelectorAll('[data-atab]').forEach(btn => {
+        btn.onclick = () => { state.adminTab = btn.dataset.atab; renderAdminView(); };
+      });
+    }
 
     bindAdminTabEvents(root, d);
   }
@@ -2547,8 +2656,24 @@
   function renderAdminOverviewTab(d) {
     const sm = d.summary;
     const tb = d.teamBattle;
-    const baseUrl = window.location.href.split('?')[0];
     const currentApiUrl = getGasApiUrl();
+    const rolePages = [
+      ['🎀 賓客專屬互動與報到頁（印在迎賓立牌／桌卡，純賓客視角）', getConsoleUrl('guest')],
+      ['🧧 收禮桌防呆輸入專頁（給招待平板，密碼 ' + d.settings.receptionPassword + '）', getConsoleUrl('reception')],
+      ['👰 新娘專屬安心儀表板專頁（給新娘手機，密碼 ' + d.settings.bridePassword + '）', getConsoleUrl('bride')],
+      ['✨ 紅毯大螢幕投影專頁（接宴會廳投影機）', getConsoleUrl('screen')],
+      ['💒 工作人員控台總入口頁（新人／總招待書籤頁）', getConsoleUrl('portal')]
+    ];
+    const adminPages = [
+      ['📊 後台總覽與 GAS 連線', getConsoleUrl('overview')],
+      ['👥 賓客名單管理專頁', getConsoleUrl('guests')],
+      ['🧧 禮金帳冊與喜餅對帳專頁', getConsoleUrl('gifts')],
+      ['🪑 桌次與座位平面圖專頁', getConsoleUrl('tables')],
+      ['🧭 尋寶任務管理專頁', getConsoleUrl('quests')],
+      ['⚡ 快問快答主持控台專頁（可單獨交給主持人）', getConsoleUrl('quiz')],
+      ['💬 祝福牆審核控台專頁（可單獨交給音控／小編）', getConsoleUrl('messages')],
+      ['⚙️ 婚禮設定・拍貼相簿與時光膠囊專頁', getConsoleUrl('settings')]
+    ];
 
     return `
       <section class="grid-4">
@@ -2612,20 +2737,34 @@
         </div>
       </section>
 
-      <!-- 各裝置入口網址 -->
+      <!-- 各角色獨立專頁網址 -->
       <section class="card stack-sm">
-        <h2 class="section-title" style="font-size:19px;">🔗 各終端專屬入口網址（可製作成現場 QR Code）</h2>
+        <h2 class="section-title" style="font-size:19px;">🔗 各角色獨立專頁網址（彼此隔離、可單獨製作 QR Code）</h2>
+        <p class="section-desc">賓客掃描 <code>index.html</code> 時完全看不到收禮桌、新娘儀表板或管理後台入口，每個終端各自獨立！</p>
         <div class="stack-sm">
-          ${[
-            ['🎀 賓客手機互動與報到頁（印在迎賓立牌／桌卡）', baseUrl + '?view=guest'],
-            ['✨ 紅毯大螢幕投影頁（接宴會廳投影機）', baseUrl + '?view=screen'],
-            ['🧧 收禮桌防呆輸入頁（給招待平板，密碼 ' + d.settings.receptionPassword + '）', baseUrl + '?view=reception'],
-            ['👰 新娘專屬安心儀表板（給新娘手機，密碼 ' + d.settings.bridePassword + '）', baseUrl + '?view=bride'],
-            ['🛠️ 婚禮管理後台（給主持人／總招待）', baseUrl + '?view=admin']
-          ].map(([label, url]) => `
+          ${rolePages.map(([label, url]) => `
             <div class="card-subtle row-between" style="flex-wrap:wrap;">
               <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:14px;">${esc(label)}</div><div style="font-size:12px;color:var(--ink-muted);word-break:break-all;">${esc(url)}</div></div>
-              <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(url)}">複製網址</button>
+              <div class="row-wrap">
+                <a class="btn btn-outline btn-sm" href="${esc(url)}" target="_blank" rel="noopener">開啟專頁 ↗</a>
+                <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(url)}">複製網址</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 管理後台各功能獨立控台專頁 -->
+      <section class="card stack-sm">
+        <h2 class="section-title" style="font-size:19px;">🛠️ 管理後台各控台獨立專頁（可依分工發給不同工作人員）</h2>
+        <div class="grid-2">
+          ${adminPages.map(([label, url]) => `
+            <div class="card-subtle row-between" style="flex-wrap:wrap;">
+              <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:13.5px;">${esc(label)}</div><div style="font-size:11.5px;color:var(--ink-muted);word-break:break-all;">${esc(url)}</div></div>
+              <div class="row-wrap" style="gap:6px;">
+                <a class="btn btn-outline btn-sm" href="${esc(url)}" target="_blank" rel="noopener">開啟 ↗</a>
+                <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(url)}">複製</button>
+              </div>
             </div>
           `).join('')}
         </div>
@@ -2637,7 +2776,6 @@
     const kw = state.adminGuestSearch.trim().toLowerCase();
     const flt = state.adminGuestFilter;
     const tMap = Object.fromEntries(d.tables.map(t => [t.TableId, t.TableName]));
-    const baseUrl = window.location.href.split('?')[0];
 
     const list = d.guests.filter(g => {
       if (flt === 'groom' && g.Side === 'bride') return false;
@@ -2692,7 +2830,7 @@
                   <td><span class="tag ${g.CheckedIn ? 'tag-sage' : 'tag-neutral'}">${g.CheckedIn ? '✓ 已報到' : '未報到'}</span></td>
                   <td>
                     <div class="row-wrap" style="gap:5px;">
-                      <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(baseUrl + '?view=guest&guest=' + g.GuestId)}" title="複製專屬報到連結">🔗</button>
+                      <button class="btn btn-outline btn-sm copy-url-btn" data-url="${esc(getConsoleUrl('guest', 'guest=' + g.GuestId))}" title="複製專屬報到連結">🔗</button>
                       <button class="btn btn-outline btn-sm edit-guest-btn" data-gid="${esc(g.GuestId)}">編輯</button>
                       <button class="btn btn-danger-outline btn-sm del-guest-btn" data-gid="${esc(g.GuestId)}" data-gname="${esc(g.Name)}">刪除</button>
                     </div>
@@ -3401,9 +3539,9 @@
       const pwd = document.getElementById('rolePwdInput').value;
       const btn = document.getElementById('roleLoginBtn'); btn.disabled = true;
       try {
-        if (role === 'bride') { state.brideData = await callApi('getBrideDashboardData', pwd); state.passwords.bride = pwd; state.pollTimer = setInterval(refreshBrideDashboard, 5000); }
-        else if (role === 'reception') { state.receptionData = await callApi('getReceptionData', pwd); state.passwords.reception = pwd; }
-        else if (role === 'admin') { state.adminData = await callApi('adminGetOverview', pwd); state.passwords.admin = pwd; }
+        if (role === 'bride') { state.brideData = await callApi('getBrideDashboardData', pwd); state.passwords.bride = pwd; setSavedRolePwd('bride', pwd); state.pollTimer = setInterval(refreshBrideDashboard, 5000); }
+        else if (role === 'reception') { state.receptionData = await callApi('getReceptionData', pwd); state.passwords.reception = pwd; setSavedRolePwd('reception', pwd); }
+        else if (role === 'admin') { state.adminData = await callApi('adminGetOverview', pwd); state.passwords.admin = pwd; setSavedRolePwd('admin', pwd); }
         showToast('驗證成功！'); render();
       } catch (err) { showToast(err.message || '密碼不正確', true); btn.disabled = false; }
     };

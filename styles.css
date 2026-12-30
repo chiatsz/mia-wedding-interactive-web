@@ -1035,6 +1035,60 @@ body.mode-screen .env-badge {
   border: 1.5px solid var(--border-warm);
 }
 
+a.btn, a.role-btn, a.admin-tab-btn {
+  text-decoration: none;
+}
+
+.role-pill-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--rose-main), var(--blue-main));
+  color: #FFFDFD;
+  box-shadow: 0 4px 12px rgba(154, 134, 160, 0.25);
+  white-space: nowrap;
+}
+
+body.mode-screen .role-pill-static {
+  background: rgba(238, 217, 190, 0.16);
+  color: var(--stage-gold);
+  border: 1px solid rgba(238, 217, 190, 0.35);
+  box-shadow: none;
+}
+
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1.5px solid var(--border-warm);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.portal-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card);
+  border-color: var(--blue-main);
+}
+.portal-card-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  background: linear-gradient(135deg, var(--rose-pale), var(--blue-pale));
+  border: 1.5px solid var(--border-warm);
+  flex-shrink: 0;
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 768px) {
