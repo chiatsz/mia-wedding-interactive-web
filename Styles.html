@@ -1090,6 +1090,186 @@ body.mode-screen .role-pill-static {
   flex-shrink: 0;
 }
 
+/* ----------------------------------------------------------------------------
+   婚紗照輪播 ＋ 即時祝福彈幕同步投影舞台
+   ---------------------------------------------------------------------------- */
+.slideshow-theater {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 500px;
+  max-height: 78vh;
+  border-radius: 26px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #3A3F52 0%, #1F232F 100%);
+  border: 1.5px solid var(--stage-border);
+  box-shadow: 0 22px 54px rgba(15, 18, 28, 0.45);
+}
+
+.slideshow-stage-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.slideshow-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: kenBurnsZoom 14s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+
+.slideshow-photo-blurbg {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(26px) brightness(0.45);
+  transform: scale(1.08);
+}
+
+.slideshow-photo-contain {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: kenBurnsGentle 14s ease-in-out infinite alternate;
+}
+
+@keyframes kenBurnsZoom {
+  0% { transform: scale(1.0); }
+  100% { transform: scale(1.08); }
+}
+
+@keyframes kenBurnsGentle {
+  0% { transform: scale(1.0); }
+  100% { transform: scale(1.035); }
+}
+
+.slideshow-fallback-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(201, 147, 160, 0.38), transparent 45%),
+    radial-gradient(circle at 78% 76%, rgba(137, 167, 194, 0.42), transparent 48%),
+    linear-gradient(145deg, #272C3A 0%, #373446 52%, #2B3646 100%);
+}
+
+.slideshow-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 23, 32, 0.32) 0%, transparent 24%, transparent 74%, rgba(20, 23, 32, 0.58) 100%);
+}
+
+.slideshow-danmaku-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.slideshow-danmaku-layer .danmaku-pill {
+  background: rgba(34, 38, 52, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(238, 217, 190, 0.48);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  font-size: 18px;
+  padding: 9px 18px;
+  color: #FFFDFD;
+}
+
+.slideshow-top-badge {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.slideshow-pill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(28, 32, 44, 0.58);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(238, 217, 190, 0.35);
+  color: #F8F1F4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slideshow-hud {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(25, 29, 40, 0.68);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: opacity 0.3s ease;
+}
+
+.slideshow-hud .stage-tab {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+body.theater-fullscreen .topbar,
+body.theater-fullscreen .stage-header {
+  display: none !important;
+}
+
+body.theater-fullscreen .main-wrap.wide-stage {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+body.theater-fullscreen .slideshow-theater {
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+  border: none;
+}
+
+body.theater-fullscreen .slideshow-hud {
+  opacity: 0.14;
+}
+body.theater-fullscreen .slideshow-hud:hover {
+  opacity: 0.96;
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 768px) {

@@ -1103,6 +1103,186 @@ body.mode-screen .role-pill-static {
   flex-shrink: 0;
 }
 
+/* ----------------------------------------------------------------------------
+   婚紗照輪播 ＋ 即時祝福彈幕同步投影舞台
+   ---------------------------------------------------------------------------- */
+.slideshow-theater {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 500px;
+  max-height: 78vh;
+  border-radius: 26px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #3A3F52 0%, #1F232F 100%);
+  border: 1.5px solid var(--stage-border);
+  box-shadow: 0 22px 54px rgba(15, 18, 28, 0.45);
+}
+
+.slideshow-stage-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.slideshow-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: kenBurnsZoom 14s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+
+.slideshow-photo-blurbg {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(26px) brightness(0.45);
+  transform: scale(1.08);
+}
+
+.slideshow-photo-contain {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: kenBurnsGentle 14s ease-in-out infinite alternate;
+}
+
+@keyframes kenBurnsZoom {
+  0% { transform: scale(1.0); }
+  100% { transform: scale(1.08); }
+}
+
+@keyframes kenBurnsGentle {
+  0% { transform: scale(1.0); }
+  100% { transform: scale(1.035); }
+}
+
+.slideshow-fallback-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(201, 147, 160, 0.38), transparent 45%),
+    radial-gradient(circle at 78% 76%, rgba(137, 167, 194, 0.42), transparent 48%),
+    linear-gradient(145deg, #272C3A 0%, #373446 52%, #2B3646 100%);
+}
+
+.slideshow-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 23, 32, 0.32) 0%, transparent 24%, transparent 74%, rgba(20, 23, 32, 0.58) 100%);
+}
+
+.slideshow-danmaku-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.slideshow-danmaku-layer .danmaku-pill {
+  background: rgba(34, 38, 52, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(238, 217, 190, 0.48);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  font-size: 18px;
+  padding: 9px 18px;
+  color: #FFFDFD;
+}
+
+.slideshow-top-badge {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.slideshow-pill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(28, 32, 44, 0.58);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(238, 217, 190, 0.35);
+  color: #F8F1F4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slideshow-hud {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(25, 29, 40, 0.68);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: opacity 0.3s ease;
+}
+
+.slideshow-hud .stage-tab {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+body.theater-fullscreen .topbar,
+body.theater-fullscreen .stage-header {
+  display: none !important;
+}
+
+body.theater-fullscreen .main-wrap.wide-stage {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+body.theater-fullscreen .slideshow-theater {
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+  border: none;
+}
+
+body.theater-fullscreen .slideshow-hud {
+  opacity: 0.14;
+}
+body.theater-fullscreen .slideshow-hud:hover {
+  opacity: 0.96;
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 768px) {
@@ -1440,24 +1620,29 @@ body.mode-screen .role-pill-static {
   // 3. 偵測環境：GAS 內嵌 / GitHub Pages + GAS API / 離線彩排模擬
   // ==========================================================================
   const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
-  const DEMO_KEY = 'wedding_gas_demo_store_v2';
+  const DEMO_KEY = 'wedding_gas_demo_store_v3_0109';
+  // === BEGIN_REAL_0109_APP_DATA ===
+  const REAL_0109_META = {
+    venueName: "蘭克斯特 Lancaster House（君品 Collection）",
+    weddingDate: "2027-01-09",
+    anniversaryDate: "2028-01-09"
+  };
+  const REAL_0109_TABLES = [{"TableId":"T0","TableName":"主桌","Zone":"中央前方","PosX":50,"PosY":22,"Seats":12,"WelcomeMessage":"最親愛的雙方家人們，謝謝您們一路以來的栽培、疼愛與祝福，今天有您們在主桌見證琮岱與美雅的幸福，是我們最珍貴的禮物！"},{"TableId":"T1","TableName":"新郎親友1","Zone":"左側前排","PosX":14,"PosY":18,"Seats":10,"WelcomeMessage":"親愛的新郎親友們，謝謝您們專程來見證琮岱與美雅的人生大事！請盡情享用美酒佳餚，記得幫男方戰隊衝聲勢喔！"},{"TableId":"T2","TableName":"新郎親友2","Zone":"左側中前","PosX":14,"PosY":34,"Seats":10,"WelcomeMessage":"感謝一路看著琮岱長大的至親長輩與親友們，今天大家歡聚一堂，敬祝闔家平安喜樂，等等敬酒見！"},{"TableId":"T3","TableName":"新郎親友3","Zone":"左側中排","PosX":14,"PosY":51,"Seats":10,"WelcomeMessage":"親愛的男方家族親友們，謝謝您們遠道而來送上滿滿祝福，快掃描體驗拍貼機跟祝福彈幕，留下最棒的回憶！"},{"TableId":"T5","TableName":"護國神山1","Zone":"左側中後","PosX":14,"PosY":68,"Seats":10,"WelcomeMessage":"最強的護國神山神隊友們！今天不用 on-call、不用開會，安心大口吃美食、玩快問快答，幫男方戰隊把聲勢衝到最高！"},{"TableId":"T7","TableName":"新郎家人","Zone":"左中前排","PosX":27,"PosY":25,"Seats":10,"WelcomeMessage":"最親愛的新郎家人與摯友們，謝謝您們一直以來的支持與照顧，今天一起熱鬧歡聚，把最棒的笑容留在蘭克斯特！"},{"TableId":"T8","TableName":"追夢大寶貝1","Zone":"紅毯左前","PosX":40,"PosY":38,"Seats":11,"WelcomeMessage":"最可愛的追夢大寶貝們！謝謝你們一路相伴與應援，今天我們在紅毯旁搖滾區相見，快用祝福彈幕洗版大螢幕！"},{"TableId":"T9","TableName":"追夢大寶貝2","Zone":"左中中後","PosX":27,"PosY":60,"Seats":10,"WelcomeMessage":"追夢大寶貝二軍報到！謝謝你們滿滿的愛與義氣相挺，記得去拍貼機留下最浮誇的合照，並幫女方戰隊狂按集氣！"},{"TableId":"T10","TableName":"護國神山2","Zone":"左中後排","PosX":27,"PosY":75,"Seats":11,"WelcomeMessage":"護國神山戰友們齊聚一堂！今天把專案先放一邊，全場尋寶闖關跟快問快答就靠你們奪冠了！"},{"TableId":"T11","TableName":"護國神山3","Zone":"左中底排","PosX":27,"PosY":90,"Seats":10,"WelcomeMessage":"護國神山三軍出動！感謝各位平時在職場上的罩著與陪伴，今天盡情吃喝乾杯，祝福大家都能抱走排行榜大獎！"},{"TableId":"T12","TableName":"追夢大寶貝3","Zone":"紅毯左後","PosX":40,"PosY":68,"Seats":11,"WelcomeMessage":"追夢大寶貝三軍集結！謝謝你們讓籌備婚禮的每一刻都充滿笑聲，今天大家一起美美拍照、玩翻全場！"},{"TableId":"T13","TableName":"護國神山4你","Zone":"紅毯左底","PosX":40,"PosY":84,"Seats":10,"WelcomeMessage":"護國神山就是你！感謝這群最罩的戰友們來喝喜酒，快拿起手機幫張琮岱戰隊衝聲勢，別讓女方親友專美於前！"},{"TableId":"T14","TableName":"彰師英語系1","Zone":"紅毯右前","PosX":60,"PosY":38,"Seats":10,"WelcomeMessage":"彰師英語系的寶貝同學們！從青春大學時代一路走到今天，謝謝你們見證美雅披上婚紗，快幫女方戰隊集氣！"},{"TableId":"T15","TableName":"彰師英語系2","Zone":"紅毯右後","PosX":60,"PosY":68,"Seats":11,"WelcomeMessage":"彰師英語系全員集合！好久沒這樣熱鬧大聚會了，今天拍貼機、祝福牆、快問快答一個都不能少，等下敬酒乾杯！"},{"TableId":"T16","TableName":"彰師機電系","Zone":"紅毯右底","PosX":60,"PosY":84,"Seats":11,"WelcomeMessage":"彰師機電系熱血兄弟們！從大學時期一起熬夜到今天來喝琮岱喜酒，快問快答「最懂新人的朋友」冠軍就看你們了！"},{"TableId":"T17","TableName":"新娘VVIP","Zone":"右中前排","PosX":73,"PosY":25,"Seats":9,"WelcomeMessage":"最尊榮的新娘 VVIP 摯愛家人們！謝謝您們從小到大滿滿的疼愛與守護，有您們在身邊祝福是美雅最大的幸福！"},{"TableId":"T18","TableName":"教育同樂會","Zone":"右中中後","PosX":73,"PosY":60,"Seats":11,"WelcomeMessage":"最棒的教育同樂會好夥伴們！平常辛苦培育下一代，今天徹底放鬆享受美食與遊戲，記得寫封時光膠囊給一年後的我們喔！"},{"TableId":"T19","TableName":"童年守護桌1","Zone":"右中後排","PosX":73,"PosY":75,"Seats":10,"WelcomeMessage":"陪著我們一路長大的童年守護者們！謝謝您們見證每一個成長瞬間，今天請盡情享用午宴，一起分享這份喜悅！"},{"TableId":"T20","TableName":"童年守護桌2","Zone":"右中底排","PosX":73,"PosY":90,"Seats":9,"WelcomeMessage":"親愛的童年守護好友與家人們，感謝您們溫暖的陪伴與祝福，快掃描拍張專屬拍貼留念，留下最甜的笑容！"},{"TableId":"T21","TableName":"新娘VIP1","Zone":"右側前排","PosX":86,"PosY":18,"Seats":11,"WelcomeMessage":"新娘 VIP 一號貴賓席！謝謝最親愛的家人與長輩們蒞臨祝福，今天請安心享受蘭克斯特的美好午後與佳餚！"},{"TableId":"T22","TableName":"新娘VIP2","Zone":"右側中前","PosX":86,"PosY":34,"Seats":11,"WelcomeMessage":"新娘 VIP 二號貴賓席！感謝各位至親好久不見的大團圓，歡迎傳送祝福上大螢幕，讓全場一起感受大家的熱情！"},{"TableId":"T23","TableName":"新娘VIP3","Zone":"右側中排","PosX":86,"PosY":51,"Seats":11,"WelcomeMessage":"新娘 VIP 三號貴賓席！謝謝各位親朋好友盛裝出席，祝大家今天吃得開心、玩得盡興，也幫女方親友戰隊加油！"},{"TableId":"T24","TableName":"新娘親友團","Zone":"右側中後","PosX":86,"PosY":68,"Seats":10,"WelcomeMessage":"最熱情的新娘親友團！謝謝叔叔阿姨與各位親友一路相挺，今天歡聚蘭克斯特，敬祝大家平安順心、萬事如意！"},{"TableId":"T25","TableName":"日興宮福德祠","Zone":"右側後排","PosX":86,"PosY":84,"Seats":10,"WelcomeMessage":"感謝日興宮福德祠的各位長輩與貴賓撥冗蒞臨賜福！有您們的到來讓今天的婚宴倍增光彩，敬祝闔家安康、福星高照！"}];
+  const REAL_0109_GUESTS = [{"GuestId":"G001","Name":"琮岱","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G002","Name":"琮岱媽","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G003","Name":"琮岱爸","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G004","Name":"琮岱舅舅","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G005","Name":"琮岱大阿姨","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G006","Name":"琮岱阿嬤","PhoneLast3":"","TableId":"T0","Side":"groom","Title":"主桌至親","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G007","Name":"美雅","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G008","Name":"美雅爸","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G009","Name":"美雅媽","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G010","Name":"美雅大舅舅","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G011","Name":"美雅阿伯","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G012","Name":"美雅伯母","PhoneLast3":"","TableId":"T0","Side":"bride","Title":"主桌至親","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G013","Name":"大姨丈","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G014","Name":"表姊","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G015","Name":"紀毓娟1","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G016","Name":"紀毓娟2","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G017","Name":"紀毓娟3","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G018","Name":"紀毓娟4","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G019","Name":"陳郁婷","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G020","Name":"舅媽","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G021","Name":"二阿姨3","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G022","Name":"二阿姨4","PhoneLast3":"","TableId":"T1","Side":"groom","Title":"新郎親友1","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G023","Name":"二阿姨5","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G024","Name":"二阿姨6","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G025","Name":"二阿姨7","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G026","Name":"二阿姨8","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G027","Name":"二阿姨9","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G028","Name":"二阿姨10","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G029","Name":"二阿姨11","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G030","Name":"二阿姨12","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G031","Name":"二阿姨13","PhoneLast3":"","TableId":"T2","Side":"groom","Title":"新郎親友2","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G032","Name":"胡凱翔1","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G033","Name":"胡凱翔2","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G034","Name":"小阿姨1","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G035","Name":"小阿姨2","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G036","Name":"二阿姨","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G037","Name":"二姨丈","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G038","Name":"何文正1","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G039","Name":"何文正2","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G040","Name":"林俊逸1","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G041","Name":"林俊逸2","PhoneLast3":"","TableId":"T3","Side":"groom","Title":"新郎親友3","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G042","Name":"羅世辰","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G043","Name":"尤聖源1","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G044","Name":"尤聖源2","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G045","Name":"尤聖源3","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G046","Name":"吳闓任1","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G047","Name":"吳闓任2","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G048","Name":"辛文傑1","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G049","Name":"辛文傑2","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G050","Name":"辛文傑3","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G051","Name":"辛文傑4","PhoneLast3":"","TableId":"T5","Side":"groom","Title":"護國神山1","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G052","Name":"廖顯橙1","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G053","Name":"廖顯橙2","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G054","Name":"廖富銘1","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G055","Name":"廖富銘2","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G056","Name":"正煌","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G057","Name":"建利","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G058","Name":"婉儀","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G059","Name":"小英","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G060","Name":"柱","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G061","Name":"如","PhoneLast3":"","TableId":"T25","Side":"bride","Title":"日興宮福德祠","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G062","Name":"二姑姑","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G063","Name":"二叔叔","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G064","Name":"大姑姑","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G065","Name":"大姑丈","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G066","Name":"姊姊","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G067","Name":"姊夫","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G068","Name":"叡叡","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G069","Name":"柚子","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G070","Name":"琮岱爸朋友1","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G071","Name":"琮岱爸朋友2","PhoneLast3":"","TableId":"T7","Side":"groom","Title":"新郎家人","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G072","Name":"黃敏芳","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G073","Name":"邱瀞儀","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G074","Name":"康晋瑋","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G075","Name":"鄒宜芳1","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G076","Name":"鄒宜芳2","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G077","Name":"郭乃華","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G078","Name":"林翊","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G079","Name":"劉至塏","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G080","Name":"俞姿廷","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G081","Name":"簡志宇","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G082","Name":"莊元瑀","PhoneLast3":"","TableId":"T8","Side":"bride","Title":"追夢大寶貝1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G083","Name":"詹仁傑1","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G084","Name":"詹仁傑2","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G085","Name":"詹仁傑3","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G086","Name":"詹仁傑4","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G087","Name":"黃顯茜1","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G088","Name":"黃顯茜2","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G089","Name":"黃顯茜3","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G090","Name":"黃顯茜4","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G091","Name":"蔡松熹1","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G092","Name":"蔡松熹2","PhoneLast3":"","TableId":"T9","Side":"bride","Title":"追夢大寶貝2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G093","Name":"朱祐廷1","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G094","Name":"朱祐廷2","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G095","Name":"朱祐廷3","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G096","Name":"孫大澤1","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G097","Name":"孫大澤2","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G098","Name":"唐郡謙","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G099","Name":"張信昌1","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G100","Name":"張信昌2","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G101","Name":"張振濠","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G102","Name":"林育樞","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅、素食"},{"GuestId":"G103","Name":"黃宇駿","PhoneLast3":"","TableId":"T10","Side":"groom","Title":"護國神山2","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G104","Name":"賴彥哲1","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G105","Name":"賴彥哲2","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G106","Name":"賴彥哲3","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G107","Name":"盧彥齊","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G108","Name":"劉凌瑛","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G109","Name":"陳政新","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G110","Name":"鄒永緯","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G111","Name":"吳毓暐1","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G112","Name":"吳毓暐2","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G113","Name":"林奕安","PhoneLast3":"","TableId":"T11","Side":"groom","Title":"護國神山3","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G114","Name":"陳欣羽1","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G115","Name":"陳欣羽2","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G116","Name":"陳欣羽3","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G117","Name":"陳欣羽4","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G118","Name":"張家豪1","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G119","Name":"張家豪2","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G120","Name":"張家豪3","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G121","Name":"陳煒益","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G122","Name":"劉展毓","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G123","Name":"黃莉方","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G124","Name":"林心怡","PhoneLast3":"","TableId":"T12","Side":"bride","Title":"追夢大寶貝3","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G125","Name":"孫將逞1","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G126","Name":"孫將逞2","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G127","Name":"孫將逞3","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G128","Name":"劉郁明","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G129","Name":"唐威1","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G130","Name":"唐威2","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G131","Name":"唐威3","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G132","Name":"洪英愷","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G133","Name":"廖家賢1","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G134","Name":"廖家賢2","PhoneLast3":"","TableId":"T13","Side":"groom","Title":"護國神山4你","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G135","Name":"陳沛瑄","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G136","Name":"張家慈","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G137","Name":"阿詹(張家慈男友)","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G138","Name":"蔡思齊","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G139","Name":"黃資容","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G140","Name":"陳韋汝","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G141","Name":"曾景愉","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G142","Name":"邱孟竹","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G143","Name":"李璨萌","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G144","Name":"姚宇謙","PhoneLast3":"","TableId":"T14","Side":"bride","Title":"彰師英語系1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G145","Name":"呂采凌","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G146","Name":"歐鵬(呂采凌男友)","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G147","Name":"呂家儀","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G148","Name":"林育璇Tess","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G149","Name":"傅筱懿","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G150","Name":"呂育瑩","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G151","Name":"邵子芹","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G152","Name":"施伊","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G153","Name":"張愷容","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G154","Name":"楊紫婷","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G155","Name":"陳怡臻","PhoneLast3":"","TableId":"T15","Side":"bride","Title":"彰師英語系2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G156","Name":"張益睿","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G157","Name":"楊傑丞","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G158","Name":"謝元融","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G159","Name":"丁銘建1","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G160","Name":"丁銘建2","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G161","Name":"丁銘建3","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"bear|crown|sparkle|bowtie|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G162","Name":"洪進丁","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"penguin|crown|glasses|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G163","Name":"郭再欽","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"shiba|crown|sparkle|bowtie|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G164","Name":"余俊樂1","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"penguin|partyHat|sunglasses|champagne|mint","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"中式餅"},{"GuestId":"G165","Name":"余俊樂2","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"bear|beret|glasses|bowtie|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G166","Name":"林柏軒","PhoneLast3":"","TableId":"T16","Side":"groom","Title":"彰師機電系","Avatar":"shiba|beret|smile|champagne|sky","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G167","Name":"大姑姑","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G168","Name":"文郁哥哥","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G169","Name":"文郁哥哥2","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G170","Name":"文郁哥哥3","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G171","Name":"碧霜1","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G172","Name":"碧霜2","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G173","Name":"碧霜3","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G174","Name":"碧霜4","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G175","Name":"碧霜5","PhoneLast3":"","TableId":"T17","Side":"bride","Title":"新娘VVIP","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G176","Name":"閻立恩","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G177","Name":"江柏穎1","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G178","Name":"江柏穎2","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G179","Name":"林冠妤","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G180","Name":"林宜臻","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G181","Name":"陳佳慧","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G182","Name":"李宛庭","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅、素食"},{"GuestId":"G183","Name":"蘇鈺琪1","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G184","Name":"蘇鈺琪2","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G185","Name":"劉佳柔","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G186","Name":"賴姿廷","PhoneLast3":"","TableId":"T18","Side":"bride","Title":"教育同樂會","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G187","Name":"徐蕙雯","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G188","Name":"姚雅芳","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G189","Name":"曾怡芳1","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G190","Name":"曾怡芳2","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G191","Name":"曾怡芳3","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G192","Name":"鍾承翰","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G193","Name":"小舅舅1","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"私下拿中西式餅"},{"GuestId":"G194","Name":"小舅舅2","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G195","Name":"小舅舅3","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G196","Name":"小舅舅4","PhoneLast3":"","TableId":"T19","Side":"bride","Title":"童年守護桌1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G197","Name":"陳寶英1","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅、素食"},{"GuestId":"G198","Name":"陳寶英2","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G199","Name":"陳寶英3","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G200","Name":"陳寶英4","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G201","Name":"曾郁純1","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G202","Name":"曾郁純2","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G203","Name":"曾郁純3","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G204","Name":"陳怡華1","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G205","Name":"陳怡華2","PhoneLast3":"","TableId":"T20","Side":"bride","Title":"童年守護桌2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G206","Name":"婉如1","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G207","Name":"婉如2","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G208","Name":"婉如3","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G209","Name":"婉如4","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G210","Name":"二姑姑","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G211","Name":"二姑丈","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G212","Name":"逸恬1","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G213","Name":"逸恬2","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G214","Name":"嘟嘟1","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G215","Name":"嘟嘟2","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G216","Name":"嘟嘟3","PhoneLast3":"","TableId":"T21","Side":"bride","Title":"新娘VIP1","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G217","Name":"妞妞1","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G218","Name":"妞妞2","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G219","Name":"妞妞3","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G220","Name":"老郭1","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G221","Name":"老郭2","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G222","Name":"小姑姑1","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G223","Name":"小姑姑2","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G224","Name":"小姑姑3","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G225","Name":"小姑姑4","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G226","Name":"小姑姑5","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G227","Name":"小姑姑6","PhoneLast3":"","TableId":"T22","Side":"bride","Title":"新娘VIP2","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G228","Name":"小慧姐姐1","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G229","Name":"小慧姐姐2","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G230","Name":"小慧姐姐3","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"兒童椅"},{"GuestId":"G231","Name":"大伯母","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G232","Name":"凡懿","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G233","Name":"明姝","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G234","Name":"禹鈞","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G235","Name":"黃揚程","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G236","Name":"弟弟","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G237","Name":"育雞","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G238","Name":"U楨","PhoneLast3":"","TableId":"T23","Side":"bride","Title":"新娘VIP3","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":"西式喜餅"},{"GuestId":"G239","Name":"阿興叔叔1","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G240","Name":"阿興叔叔2","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G241","Name":"阿庸阿伯1","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G242","Name":"阿庸阿伯2","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G243","Name":"阿達叔公1","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"fox|crown|sparkle|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G244","Name":"小黑阿伯1","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"cat|heartBand|sparkle|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G245","Name":"小黑阿伯2","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"bunny|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G246","Name":"謝董1","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"fox|flowerCrown|smile|bouquet|gold","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G247","Name":"謝董2","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"cat|flowerCrown|hearts|pearl|rose","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""},{"GuestId":"G248","Name":"廖述湖","PhoneLast3":"","TableId":"T24","Side":"bride","Title":"新娘親友團","Avatar":"bunny|heartBand|smile|bouquet|peach","CheckedIn":false,"CheckInTime":"","Points":0,"Badges":[],"Note":""}];
+  // === END_REAL_0109_APP_DATA ===
   const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('wedding_gas_sync_v2') : null;
 
   function createDefaultDemoDb() {
     const now = Date.now();
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
-    const d = String(today.getDate()).padStart(2, '0');
     return {
       settings: {
         coupleNames: '張琮岱 & 廖美雅',
         coupleMonogram: '岱♥雅',
         groomName: '張琮岱',
         brideName: '廖美雅',
-        weddingDate: `${y}-${m}-${d}`,
-        anniversaryDate: `${y + 1}-${m}-${d}`,
-        venueName: '幸福花苑宴會廳',
+        weddingDate: REAL_0109_META.weddingDate,
+        anniversaryDate: REAL_0109_META.anniversaryDate,
+        venueName: REAL_0109_META.venueName,
         targetGiftAmount: 680000,
         bridePassword: '5201314',
         receptionPassword: '8888',
@@ -1465,27 +1650,16 @@ body.mode-screen .role-pill-static {
         groomCheers: 180,
         brideCheers: 160,
         coupleEmail: 'couple@example.com',
-        driveFolderUrl: ''
+        driveFolderUrl: '',
+        weddingSlides: ''
       },
-      tables: [
-        { TableId: 'T0', TableName: '主桌', Zone: '中央前方', PosX: 50, PosY: 22, Seats: 12, WelcomeMessage: '最親愛的家人們，謝謝您們一路以來的栽培與祝福，今天有您們見證琮岱與美雅的幸福，是我們最珍貴的禮物！' },
-        { TableId: 'T1', TableName: '琮岱摯友桌', Zone: '左側前排', PosX: 22, PosY: 42, Seats: 10, WelcomeMessage: '琮岱的大學同窗與麻吉們！從宿舍宵夜吃到今天喝喜酒，今晚不醉不歸，記得幫男方親友衝聲勢！' },
-        { TableId: 'T2', TableName: '美雅閨蜜桌', Zone: '右側前排', PosX: 78, PosY: 42, Seats: 10, WelcomeMessage: '美雅最愛的姊妹們！謝謝妳們陪我挑婚紗、聽我碎念，今天妳們都是全場最美，快幫女方戰隊集氣！' },
-        { TableId: 'T3', TableName: '設計研發戰友桌', Zone: '左側中排', PosX: 22, PosY: 63, Seats: 10, WelcomeMessage: '感謝各位神隊友在籌備婚禮期間罩著進度，今天完全不用開會，安心享受大餐與遊戲！' },
-        { TableId: 'T4', TableName: '新郎球友熱血桌', Zone: '右側中排', PosX: 78, PosY: 63, Seats: 10, WelcomeMessage: '週六早上七點的球場兄弟們，今天不用跑快攻，但快問快答跟聲勢大比拚一定要拿第一名！' },
-        { TableId: 'T5', TableName: '旅行同好桌', Zone: '左側後排', PosX: 22, PosY: 84, Seats: 10, WelcomeMessage: '一起看過極光、追過櫻花的旅伴們，我們人生的新旅程今天正式啟航，謝謝你們來祝福！' },
-        { TableId: 'T6', TableName: '家族歡聚桌', Zone: '右側後排', PosX: 78, PosY: 84, Seats: 10, WelcomeMessage: '親愛的叔叔阿姨與表兄弟姊妹們，好久不見！歡迎盡情享用佳餚，等下敬酒見！' }
-      ],
-      guests: [
-        { GuestId: 'G001', Name: '張志明', PhoneLast3: '318', TableId: 'T1', Side: 'groom', Title: '琮岱大學室友', Avatar: 'shiba|crown|sparkle|bowtie|sky', CheckedIn: false, CheckInTime: '', Points: 150, Badges: ['初來乍到'], Note: '吃素' },
-        { GuestId: 'G002', Name: '林佳穎', PhoneLast3: '902', TableId: 'T2', Side: 'bride', Title: '美雅頭號閨蜜', Avatar: 'cat|flowerCrown|hearts|pearl|rose', CheckedIn: true, CheckInTime: new Date(now - 900000).toISOString(), Points: 420, Badges: ['初來乍到', '祝福大使'], Note: '' },
-        { GuestId: 'G003', Name: '王大衛', PhoneLast3: '455', TableId: 'T3', Side: 'groom', Title: '神隊友工程師', Avatar: 'penguin|partyHat|sunglasses|champagne|mint', CheckedIn: true, CheckInTime: new Date(now - 700000).toISOString(), Points: 310, Badges: ['初來乍到'], Note: '' },
-        { GuestId: 'G004', Name: '陳雅婷', PhoneLast3: '771', TableId: 'T2', Side: 'bride', Title: '伴娘團軍師', Avatar: 'bunny|heartBand|smile|bouquet|peach', CheckedIn: true, CheckInTime: new Date(now - 500000).toISOString(), Points: 530, Badges: ['初來乍到', '鷹眼偵探'], Note: '' },
-        { GuestId: 'G005', Name: '黃柏翰', PhoneLast3: '209', TableId: 'T4', Side: 'groom', Title: '三分球神射手', Avatar: 'bear|beret|glasses|bowtie|gold', CheckedIn: false, CheckInTime: '', Points: 0, Badges: [], Note: '攜伴1位' },
-        { GuestId: 'G006', Name: '吳佩珊', PhoneLast3: '614', TableId: 'T1', Side: 'bride', Title: '社團學姊', Avatar: 'fox|crown|sparkle|pearl|rose', CheckedIn: true, CheckInTime: new Date(now - 350000).toISOString(), Points: 260, Badges: ['初來乍到'], Note: '需兒童椅' },
-        { GuestId: 'G007', Name: '周子豪', PhoneLast3: '883', TableId: 'T5', Side: 'groom', Title: '冰島旅伴攝影師', Avatar: 'shiba|beret|sunglasses|champagne|sky', CheckedIn: false, CheckInTime: '', Points: 0, Badges: [], Note: '' },
-        { GuestId: 'G008', Name: '蔡宜蓁', PhoneLast3: '126', TableId: 'T3', Side: 'bride', Title: '美雅設計夥伴', Avatar: 'cat|flowerCrown|smile|bouquet|peach', CheckedIn: false, CheckInTime: '', Points: 0, Badges: [], Note: '' }
-      ],
+      tables: JSON.parse(JSON.stringify(REAL_0109_TABLES)),
+      guests: JSON.parse(JSON.stringify(REAL_0109_GUESTS)).map((g, idx) => {
+        if (idx === 1 || idx === 6 || idx === 72 || idx === 115) {
+          return Object.assign({}, g, { CheckedIn: true, CheckInTime: new Date(now - (idx + 1) * 60000).toISOString(), Points: 180 + (idx % 4) * 90, Badges: ['初來乍到'] });
+        }
+        return g;
+      }),
       gifts: [
         { GiftId: 'GF-1001', Timestamp: new Date(now - 2400000).toISOString(), GuestId: 'G002', GuestName: '林佳穎', Amount: 6600, Method: '現金', IsGroupGift: false, GroupMembers: '', NeedShipCake: false, CakeTaken: true, StaffName: '招待小芸', Note: '' },
         { GiftId: 'GF-1002', Timestamp: new Date(now - 1800000).toISOString(), GuestId: 'G003', GuestName: '王大衛', Amount: 3600, Method: '現金', IsGroupGift: false, GroupMembers: '', NeedShipCake: false, CakeTaken: true, StaffName: '招待小芸', Note: '' },
@@ -1521,7 +1695,7 @@ body.mode-screen .role-pill-static {
       quizAnswers: [],
       photos: [],
       timeCapsules: [
-        { CapsuleId: 'TC-101', Timestamp: new Date(now - 800000).toISOString(), GuestName: '林佳穎', Relation: '美雅頭號閨蜜', Message: '一週年快樂！希望琮岱和美雅還像今天一樣，每天睡前都有說不完的廢話和大笑！', AnniversaryDate: `${y + 1}-${m}-${d}`, Sent: false }
+        { CapsuleId: 'TC-101', Timestamp: new Date(now - 800000).toISOString(), GuestName: '陳沛瑄', Relation: '彰師英語系好友', Message: '一週年快樂！希望琮岱和美雅還像今天一樣，每天睡前都有說不完的廢話和大笑！', AnniversaryDate: REAL_0109_META.anniversaryDate, Sent: false }
       ]
     };
   }
@@ -1555,6 +1729,7 @@ body.mode-screen .role-pill-static {
         venueName: db.settings.venueName,
         targetGiftAmount: Number(db.settings.targetGiftAmount),
         driveFolderUrl: db.settings.driveFolderUrl || '',
+        weddingSlides: db.settings.weddingSlides || '',
         webAppUrl: window.location.href.split('?')[0]
       };
     },
@@ -1821,7 +1996,9 @@ body.mode-screen .role-pill-static {
       const db = loadDemoDb();
       if (payload.updates) {
         Object.keys(payload.updates).forEach(k => {
-          if (payload.updates[k] !== undefined && String(payload.updates[k]).trim() !== '') {
+          if (k === 'weddingSlides' && payload.updates[k] !== undefined) {
+            db.settings[k] = String(payload.updates[k]).trim();
+          } else if (payload.updates[k] !== undefined && String(payload.updates[k]).trim() !== '') {
             db.settings[k] = k === 'targetGiftAmount' ? Number(payload.updates[k]) : String(payload.updates[k]).trim();
           }
         });
@@ -2042,6 +2219,18 @@ body.mode-screen .role-pill-static {
       db.photos = db.photos.filter(p => p.PhotoId !== payload.photoId);
       saveDemoDb(db);
       return { ok: true, overview: this.adminGetOverview(payload.password) };
+    },
+    adminImportReal0109Data(payload) {
+      const auth = this.verifyRolePassword('admin', payload.password);
+      if (!auth.ok) throw new Error(auth.message);
+      const db = loadDemoDb();
+      db.tables = JSON.parse(JSON.stringify(REAL_0109_TABLES));
+      db.guests = JSON.parse(JSON.stringify(REAL_0109_GUESTS));
+      db.settings.venueName = REAL_0109_META.venueName;
+      db.settings.weddingDate = REAL_0109_META.weddingDate;
+      db.settings.anniversaryDate = REAL_0109_META.anniversaryDate;
+      saveDemoDb(db);
+      return { ok: true, tableCount: db.tables.length, guestCount: db.guests.length, overview: this.adminGetOverview(payload.password) };
     }
   };
 
@@ -2210,13 +2399,15 @@ body.mode-screen .role-pill-static {
     adminGuestFilter: 'all',
     adminShowCapsules: false,
     receptionForm: { search: '', selectedGuestId: '', guestName: '', amount: '', method: '現金', isGroupGift: false, groupMembers: '', needShipCake: false, cakeTaken: true, staffName: '招待人員', note: '' },
-    checkInForm: { selectedGuestId: '', customName: '', tableId: 'T1', side: 'groom', title: '琮岱大學室友', avatar: 'shiba|crown|sparkle|bowtie|sky', isWalkIn: false },
-    screenMode: 'welcome',
+    checkInSearch: '',
+    checkInForm: { selectedGuestId: '', customName: '', tableId: 'T1', side: 'groom', title: '新郎親友1', avatar: 'shiba|crown|sparkle|bowtie|sky', isWalkIn: false },
+    screenMode: 'slideshow',
     screenFeed: null,
     seenCheckInTimes: new Set(),
     danmakuTimer: null,
     pollTimer: null,
     spotlightTimer: null,
+    slideshow: { localUrls: [], index: 0, playing: true, intervalSec: 7, showDanmaku: true, theaterMode: false, timer: null, domMounted: false },
     inFlight: {},
     boothFrame: 'champagne',
     boothCaption: 'Forever Begins Today',
@@ -2283,6 +2474,7 @@ body.mode-screen .role-pill-static {
   function stopBackgroundTimers() {
     if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
     if (state.danmakuTimer) { clearInterval(state.danmakuTimer); state.danmakuTimer = null; }
+    if (state.slideshow && state.slideshow.timer) { clearInterval(state.slideshow.timer); state.slideshow.timer = null; }
     stopBoothCamera();
   }
 
@@ -2411,12 +2603,13 @@ body.mode-screen .role-pill-static {
     } else if (nextView === 'guest') {
       refreshGuestBundle(Boolean(state.bundle));
       let tick = 0;
+      const jitterInterval = 4500 + Math.floor(Math.random() * 3000);
       state.pollTimer = setInterval(() => {
         if (document.hidden) return;
         tick++;
         if (state.guestTab === 'quiz') refreshGuestQuizOnly();
         else if ((state.guestTab === 'wall' || state.guestTab === 'quests') && tick % 3 === 0) refreshGuestBundle(true);
-      }, 4000);
+      }, jitterInterval);
     } else if (nextView === 'bride' && state.passwords.bride) {
       const cached = readSwrEntry('brideData', true);
       if (!cached || Date.now() - cached.ts > 4000) refreshBrideDashboard();
@@ -2589,18 +2782,101 @@ body.mode-screen .role-pill-static {
     else if (state.guestTab === 'capsule') renderGuestCapsuleTab(root, guest);
   }
 
+  function renderLancasterFloorplanSvg(tables, opts) {
+    const o = opts || {};
+    const myTableId = o.myTableId || '';
+    const inspectedId = o.inspectedId || '';
+    const isAdmin = Boolean(o.isAdmin);
+    const coupleNames = o.coupleNames || '張琮岱 ♥ 廖美雅';
+    const groomTables = new Set(['T1', 'T2', 'T3', 'T5', 'T7', 'T10', 'T11', 'T13', 'T16']);
+    return `
+      <svg viewBox="0 0 460 440" class="floorplan-svg" aria-label="蘭克斯特婚宴桌次平面圖">
+        <!-- 戶外後花園 -->
+        <rect x="24" y="8" width="412" height="30" rx="10" fill="#EDF4F1" stroke="#BFD5CB" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <text x="230" y="27" text-anchor="middle" fill="#638779" font-size="11.5" font-weight="700">🌿 蘭克斯特 Lancaster House・戶外後花園 🌿</text>
+
+        <!-- 宴會廳外框 -->
+        <rect x="24" y="44" width="412" height="378" rx="16" fill="#FCF9FB" stroke="#DFD0D8" stroke-width="1.5"/>
+
+        <!-- 主舞台 -->
+        <rect x="148" y="50" width="164" height="30" rx="11" fill="#5D6B7E"/>
+        <text x="230" y="69" text-anchor="middle" fill="#F7ECEF" font-size="12" font-weight="700">✨ ${esc(coupleNames)} 舞台 ✨</text>
+
+        <!-- 中央紅毯與進場箭頭 -->
+        <rect x="210" y="82" width="40" height="338" fill="#F1DFE6" opacity="0.68"/>
+        <line x1="230" y1="90" x2="230" y2="404" stroke="#C993A0" stroke-width="1.4" stroke-dasharray="5 5"/>
+        <path d="M230 398 L230 416 M224 405 L230 397 L236 405" stroke="#A46E7B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="230" y="434" text-anchor="middle" fill="#A46E7B" font-size="10.5" font-weight="700">↑ 紅毯賓客進場入口</text>
+
+        <!-- 蘭克斯特宴會廳左右兩根實景方柱（對照 368678.jpg） -->
+        <rect x="176" y="236" width="16" height="16" rx="3" fill="#E6DCE1" stroke="#B9AAB3" stroke-width="1.2"/>
+        <text x="184" y="247" text-anchor="middle" font-size="8" fill="#7D6F78" font-weight="700">柱</text>
+        <rect x="268" y="236" width="16" height="16" rx="3" fill="#E6DCE1" stroke="#B9AAB3" stroke-width="1.2"/>
+        <text x="276" y="247" text-anchor="middle" font-size="8" fill="#7D6F78" font-weight="700">柱</text>
+
+        ${tables.map(t => {
+          const cx = Math.round((Number(t.PosX) / 100) * 392 + 34);
+          const cy = Math.round((Number(t.PosY) / 100) * 324 + 62);
+          const isMain = t.TableId === 'T0';
+          const isMine = !isAdmin && t.TableId === myTableId;
+          const isSel = !isAdmin && t.TableId === inspectedId;
+          const isGroom = groomTables.has(t.TableId);
+          const r = isMain ? 23 : 17.5;
+          const fill = isMine ? '#C993A0'
+            : isSel ? '#6E90B0'
+            : isAdmin ? (isMain ? '#C993A0' : isGroom ? '#7E9FBD' : '#CA92A0')
+            : (isMain ? '#F7ECEF' : isGroom ? '#F1F6FB' : '#FCF3F6');
+          const stroke = isMine ? '#9F6574'
+            : isSel ? '#4E6F8D'
+            : isAdmin ? '#FFFFFF'
+            : (isMain ? '#C993A0' : isGroom ? '#9BB6CE' : '#DDB6C1');
+          const txtPrimary = (isMine || isSel || isAdmin) ? '#FFFDFD' : '#4A434B';
+          const txtSub = (isMine || isSel || isAdmin) ? '#FAF0F3' : '#756C78';
+          const numLabel = isMain ? '主桌' : t.TableId.replace(/^T/, '');
+          const shortName = isMain ? 'T0' : String(t.TableName || '').slice(0, 3);
+          return `
+            <g class="${isAdmin ? 'edit-table-btn' : 'fp-table'}" data-table="${esc(t.TableId)}" data-tid="${esc(t.TableId)}" style="cursor:pointer;">
+              ${isMine ? `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="none" stroke="#C993A0" stroke-width="3" class="table-pulse"/>` : ''}
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isMine || isSel ? 2.4 : 1.6}"/>
+              <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="${isMain ? 11.5 : 11}" font-weight="700" fill="${txtPrimary}">${esc(numLabel)}</text>
+              <text x="${cx}" y="${cy + 9.5}" text-anchor="middle" font-size="7.6" fill="${txtSub}">${esc(shortName)}</text>
+            </g>
+          `;
+        }).join('')}
+      </svg>
+    `;
+  }
+
+  function openVenueFloorplanModal() {
+    openModal(`
+      <div class="stack-sm" style="text-align:center;">
+        <div class="row-between">
+          <h3 class="section-title" style="font-size:18px;">🏛️ 蘭克斯特 Lancaster House・場地原圖</h3>
+          <button class="btn btn-outline btn-sm" id="closeFloorplanModalBtn">關閉</button>
+        </div>
+        <img src="./assets/floorplan-lancaster.jpg" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://chiatsz.github.io/mia-wedding-interactive-web/assets/floorplan-lancaster.jpg';}" alt="蘭克斯特座位原圖" style="width:100%;max-height:72vh;object-fit:contain;border-radius:14px;border:1.5px solid var(--border-warm);">
+      </div>
+    `);
+    document.getElementById('closeFloorplanModalBtn').onclick = closeModal;
+  }
+
   function renderGuestCheckIn(root) {
     const s = state.bundle.settings;
     const guests = state.bundle.guests;
     const tables = state.bundle.tables;
+    const tMap = Object.fromEntries(tables.map(t => [t.TableId, t.TableName]));
     const f = state.checkInForm;
+    const kw = (state.checkInSearch || '').trim().toLowerCase();
+    const filteredGuests = kw
+      ? guests.filter(g => g.Name.toLowerCase().includes(kw) || String(g.TableId).toLowerCase().includes(kw) || String(tMap[g.TableId] || '').toLowerCase().includes(kw) || String(g.Title || '').toLowerCase().includes(kw))
+      : guests;
 
-    if (!f.selectedGuestId && guests.length > 0 && !f.isWalkIn) {
-      const firstUnchecked = guests.find(g => !g.CheckedIn) || guests[0];
-      f.selectedGuestId = firstUnchecked.GuestId;
-      f.side = firstUnchecked.Side || 'groom';
-      f.title = firstUnchecked.Title || '婚禮貴賓';
-      f.avatar = firstUnchecked.Avatar || 'shiba|crown|sparkle|bowtie|sky';
+    if (!f.isWalkIn && filteredGuests.length > 0 && (!f.selectedGuestId || !filteredGuests.some(g => g.GuestId === f.selectedGuestId))) {
+      const firstPick = filteredGuests.find(g => !g.CheckedIn) || filteredGuests[0];
+      f.selectedGuestId = firstPick.GuestId;
+      f.side = firstPick.Side || 'groom';
+      f.title = firstPick.Title || '婚禮貴賓';
+      f.avatar = firstPick.Avatar || 'shiba|crown|sparkle|bowtie|sky';
     }
 
     root.innerHTML = `
@@ -2630,11 +2906,17 @@ body.mode-screen .role-pill-static {
               </div>
             </div>
           ` : `
-            <div class="field" style="margin-bottom:0;">
-              <label>選擇您的姓名（掃描專屬 QR Code 會自動帶入）</label>
-              <select id="ciGuestSelect" class="select">
-                ${guests.map(g => `<option value="${esc(g.GuestId)}" ${g.GuestId === f.selectedGuestId ? 'selected' : ''}>${esc(g.Name)}（手機末三碼 ${esc(g.PhoneLast3 || '---')}）${g.CheckedIn ? ' ✓ 已報到' : ''}</option>`).join('')}
-              </select>
+            <div class="stack-sm">
+              <div class="field" style="margin-bottom:0;">
+                <label>🔎 快速搜尋您的姓名或桌名（共 ${guests.length} 位賓客，輸入 1–2 個字即可篩選）</label>
+                <input id="ciGuestSearch" class="input" placeholder="例如輸入：陳沛瑄、護國神山、追夢、T14…" value="${esc(state.checkInSearch)}">
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>選擇您的姓名（符合 ${filteredGuests.length} 位）</label>
+                <select id="ciGuestSelect" class="select">
+                  ${filteredGuests.map(g => `<option value="${esc(g.GuestId)}" ${g.GuestId === f.selectedGuestId ? 'selected' : ''}>${esc(g.Name)}｜${esc(g.TableId)} ${esc(tMap[g.TableId] || '')}${g.CheckedIn ? ' ✓ 已報到' : ''}</option>`).join('') || '<option value="">查無符合姓名，請點右上角「現場新增」</option>'}
+                </select>
+              </div>
             </div>
           `}
 
@@ -2672,6 +2954,15 @@ body.mode-screen .role-pill-static {
     `;
 
     document.getElementById('toggleWalkInBtn').onclick = () => { f.isWalkIn = !f.isWalkIn; renderGuestCheckIn(root); };
+    const srch = document.getElementById('ciGuestSearch');
+    if (srch) {
+      srch.oninput = e => {
+        state.checkInSearch = e.target.value;
+        renderGuestCheckIn(root);
+        const el = document.getElementById('ciGuestSearch');
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      };
+    }
     const sel = document.getElementById('ciGuestSelect');
     if (sel) {
       sel.onchange = () => {
@@ -2710,6 +3001,7 @@ body.mode-screen .role-pill-static {
           : { guestId: f.selectedGuestId, side: f.side, title: f.title, avatar: f.avatar };
         const bundle = await callApi('checkInGuest', payload);
         state.bundle = bundle;
+        writeSwr('bundle', bundle, false);
         state.guestId = bundle.currentGuest.GuestId;
         localStorage.setItem('wedding_current_guest_id_v2', state.guestId);
         state.guestTab = 'seat';
@@ -2767,43 +3059,21 @@ body.mode-screen .role-pill-static {
         <!-- 即時男女方親友聲勢比拚卡 -->
         ${renderTeamBattleCardHtml(state.bundle.teamBattle, guest)}
 
-        <!-- 互動式宴會廳數位平面圖 -->
+        <!-- 互動式蘭克斯特數位平面圖 -->
         <section class="card stack-sm">
-          <div class="row-between">
+          <div class="row-between" style="flex-wrap:wrap;">
             <div>
-              <h2 class="section-title">🗺️ 數位座位平面圖</h2>
-              <p class="section-desc">粉藍脈衝光圈就是您的桌次，點擊任意桌次可查看同桌好友</p>
+              <h2 class="section-title">🗺️ 蘭克斯特・數位座位平面圖（24 桌）</h2>
+              <p class="section-desc">粉紅脈衝光圈就是您的桌次，點擊任意桌次可查看同桌親友名單</p>
             </div>
-            <span class="tag tag-rose">${esc(inspected.TableId)} ${esc(inspected.TableName)}</span>
+            <div class="row-wrap">
+              <span class="tag tag-rose">${esc(inspected.TableId)} ${esc(inspected.TableName)}</span>
+              <button class="btn btn-outline btn-sm" id="viewVenueMapImgBtn">🖼️ 場地原圖</button>
+            </div>
           </div>
 
           <div class="floorplan-box">
-            <svg viewBox="0 0 400 330" class="floorplan-svg" aria-label="婚宴桌次平面圖">
-              <rect x="92" y="10" width="216" height="34" rx="14" fill="#5D6B7E"/>
-              <text x="200" y="32" text-anchor="middle" fill="#F7ECEF" font-size="13" font-weight="700">✨ 琮岱 ♥ 美雅 主舞台 ✨</text>
-              <rect x="182" y="44" width="36" height="274" fill="#EBD8DF" opacity="0.72"/>
-              <line x1="200" y1="46" x2="200" y2="316" stroke="#C993A0" stroke-width="1.5" stroke-dasharray="5 5"/>
-              <text x="200" y="310" text-anchor="middle" fill="#A46E7B" font-size="11" font-weight="700">紅毯入口</text>
-
-              ${tables.map(t => {
-                const cx = Math.round((Number(t.PosX) / 100) * 360 + 20);
-                const cy = Math.round((Number(t.PosY) / 100) * 280 + 25);
-                const isMine = t.TableId === myTable.TableId;
-                const isSel = t.TableId === inspected.TableId;
-                return `
-                  <g class="fp-table" data-table="${esc(t.TableId)}" style="cursor:pointer;">
-                    ${isMine ? `<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#C993A0" stroke-width="3.2" class="table-pulse"/>` : ''}
-                    <circle cx="${cx}" cy="${cy}" r="${t.TableId === 'T0' ? 27 : 23}"
-                      fill="${isMine ? '#C993A0' : isSel ? '#7E9FBD' : '#FFFFFF'}"
-                      stroke="${isMine ? '#A46E7B' : isSel ? '#5B7C9A' : '#D9CAD3'}" stroke-width="2"/>
-                    <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="12" font-weight="700"
-                      fill="${isMine || isSel ? '#FFFDFD' : '#4A434B'}">${esc(t.TableId)}</text>
-                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="9.5"
-                      fill="${isMine || isSel ? '#FAF0F3' : '#756C78'}">${esc(t.TableName.slice(0, 4))}</text>
-                  </g>
-                `;
-              }).join('')}
-            </svg>
+            ${renderLancasterFloorplanSvg(tables, { myTableId: myTable.TableId, inspectedId: inspected.TableId, coupleNames: state.bundle.settings.coupleNames })}
           </div>
         </section>
 
@@ -2837,6 +3107,8 @@ body.mode-screen .role-pill-static {
       render();
     };
     document.getElementById('editAvatarBtn').onclick = () => openCustomizeAvatarModal(guest);
+    const mapImgBtn = document.getElementById('viewVenueMapImgBtn');
+    if (mapImgBtn) mapImgBtn.onclick = openVenueFloorplanModal;
     root.querySelectorAll('.fp-table').forEach(el => {
       el.onclick = () => { state.inspectedTableId = el.dataset.table; renderGuestSeatTab(root, guest); };
     });
@@ -3122,12 +3394,35 @@ body.mode-screen .role-pill-static {
     if (demoStart) demoStart.onclick = async () => { await callApi('hostControlQuiz', { password: 'admin2026', action: 'START_QUESTION', questionIndex: 1 }); refreshGuestBundle(false); };
     root.querySelectorAll('.quiz-opt-btn').forEach(btn => {
       btn.onclick = async () => {
-        try {
-          const res = await callApi('submitQuizAnswer', { guestId: guest.GuestId, guestName: guest.Name, selectedIndex: Number(btn.dataset.opt) });
-          state.bundle.quiz = res.quiz;
-          showToast('答案已鎖定！⚡');
-          renderGuestQuizTab(root, guest);
-        } catch (err) { showToast(err.message, true); }
+        const chosenIdx = Number(btn.dataset.opt);
+        const allBtns = root.querySelectorAll('.quiz-opt-btn');
+        allBtns.forEach(b => { b.disabled = true; });
+        const origHtml = btn.innerHTML;
+        btn.innerHTML = `<span class="quiz-letter">${letters[chosenIdx]}</span><span>⚡ 送出答案中…</span>`;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const res = await callApi('submitQuizAnswer', { guestId: guest.GuestId, guestName: guest.Name, selectedIndex: chosenIdx });
+            if (res.quiz) {
+              state.bundle.quiz = res.quiz;
+            } else {
+              state.bundle.quiz.myAnswer = res.myAnswer || { SelectedIndex: chosenIdx, IsCorrect: Boolean(res.isCorrect), Score: Number(res.score || 0) };
+              state.bundle.quiz.answeredCount = Number(state.bundle.quiz.answeredCount || 0) + 1;
+            }
+            writeSwr('bundle', state.bundle, false);
+            showToast('答案已鎖定！⚡');
+            renderGuestQuizTab(root, guest);
+            return;
+          } catch (err) {
+            lastErr = err;
+            const msg = String(err && err.message ? err.message : err);
+            if (msg.includes('已經送出') || msg.includes('尚未開放') || msg.includes('請先完成報到')) break;
+            await new Promise(r => setTimeout(r, 350 + attempt * 350 + Math.floor(Math.random() * 450)));
+          }
+        }
+        showToast((lastErr && lastErr.message) || '現場同時搶答人數較多，請再點擊一次！', true);
+        btn.innerHTML = origHtml;
+        allBtns.forEach(b => { b.disabled = false; });
       };
     });
   }
@@ -3345,6 +3640,80 @@ body.mode-screen .role-pill-static {
   // ==========================================================================
   // 8. 紅毯大螢幕連動 (酒紅玫瑰金舞台 + 男女方聲勢大比拚專頁)
   // ==========================================================================
+  function normalizeSlideUrl(raw) {
+    const u = String(raw || '').trim();
+    if (!u) return '';
+    const m = u.match(/drive\.google\.com\/file\/d\/([^/]+)/) || u.match(/drive\.google\.com\/open\?id=([^&]+)/);
+    if (m && m[1]) return `https://lh3.googleusercontent.com/d/${m[1]}=w1920`;
+    return u;
+  }
+
+  function getSlideshowItems(feed) {
+    const items = [];
+    (state.slideshow.localUrls || []).forEach((u, i) => items.push({ type: 'image', url: u, caption: `張琮岱 ♥ 廖美雅・婚紗寫真 ${i + 1}` }));
+    const cloudRaw = (feed && feed.settings && feed.settings.weddingSlides) ? String(feed.settings.weddingSlides) : '';
+    cloudRaw.split(/\r?\n/).map(normalizeSlideUrl).filter(Boolean).forEach((u, i) => {
+      items.push({ type: 'image', url: u, caption: `張琮岱 ♥ 廖美雅・精選婚紗照 ${i + 1}` });
+    });
+    if (items.length === 0) {
+      // 尚未載入本機／雲端婚紗照時，自動輪播莫蘭迪婚禮主視覺與賓客拍貼照
+      items.push({
+        type: 'card',
+        script: 'Forever Begins Today',
+        title: (feed && feed.settings && feed.settings.coupleNames) || '張琮岱 ♥ 廖美雅',
+        sub: ((feed && feed.settings && feed.settings.weddingDate) || '2027-01-09') + ' ・ ' + ((feed && feed.settings && feed.settings.venueName) || '蘭克斯特 Lancaster House'),
+        hint: '點擊下方「📂 載入電腦婚紗照」即可秒選多張 4K 婚紗照輪播，同時保留賓客即時祝福彈幕飛越！'
+      });
+      ((feed && feed.photos) || []).slice(0, 12).forEach(p => {
+        if (p.ThumbUrl) items.push({ type: 'image', url: p.ThumbUrl, caption: `📸 賓客現場側拍・${p.GuestName}` });
+      });
+    }
+    return items;
+  }
+
+  function updateSlideshowDom(feed) {
+    const layer = document.getElementById('slideshowStageLayer');
+    const counter = document.getElementById('slideshowCounterChip');
+    const checkInChip = document.getElementById('slideshowCheckInChip');
+    if (checkInChip && feed) checkInChip.textContent = `✨ 已報到 ${feed.checkedInCount} / ${feed.totalGuestCount} 位`;
+    if (!layer) return;
+
+    const items = getSlideshowItems(feed);
+    if (!items.length) return;
+    const idx = ((state.slideshow.index % items.length) + items.length) % items.length;
+    state.slideshow.index = idx;
+    const item = items[idx];
+
+    if (counter) counter.textContent = `💍 婚紗照輪播 ${idx + 1} / ${items.length}`;
+    if (item.type === 'image') {
+      layer.innerHTML = `
+        <img class="slideshow-photo-blurbg" src="${esc(item.url)}" alt="">
+        <img class="slideshow-photo-contain" src="${esc(item.url)}" alt="${esc(item.caption)}">
+      `;
+    } else {
+      layer.innerHTML = `
+        <div class="slideshow-fallback-card">
+          <div class="font-script" style="font-size:34px;color:var(--stage-gold);margin-bottom:6px;">${esc(item.script)}</div>
+          <h2 style="font-size:clamp(34px,5vw,58px);color:#FFFDFD;margin:0;letter-spacing:0.06em;">${esc(item.title)}</h2>
+          <div style="margin-top:14px;padding:7px 20px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(238,217,190,0.4);color:#F3DCE2;font-size:17px;">💍 ${esc(item.sub)}</div>
+          <p style="max-width:560px;margin:22px auto 0;font-size:14.5px;color:#D4CEDB;line-height:1.7;">${esc(item.hint)}</p>
+        </div>
+      `;
+    }
+  }
+
+  function startSlideshowTimer() {
+    if (state.slideshow.timer) { clearInterval(state.slideshow.timer); state.slideshow.timer = null; }
+    if (!state.slideshow.playing) return;
+    state.slideshow.timer = setInterval(() => {
+      if (state.view !== 'screen' || state.screenMode !== 'slideshow' || !state.slideshow.playing) return;
+      const items = getSlideshowItems(state.screenFeed);
+      if (items.length <= 1) return;
+      state.slideshow.index = (state.slideshow.index + 1) % items.length;
+      updateSlideshowDom(state.screenFeed);
+    }, (state.slideshow.intervalSec || 7) * 1000);
+  }
+
   async function refreshBigScreen(isFirst) {
     if (state.inFlight.screen) return;
     state.inFlight.screen = true;
@@ -3361,7 +3730,16 @@ body.mode-screen .role-pill-static {
         (feed.recentCheckIns || []).forEach(c => state.seenCheckInTimes.add(c.GuestId + '@' + c.CheckInTime));
         if (newlyArrived) triggerWelcomeSpotlight(newlyArrived);
       }
-      if (state.view === 'screen') renderBigScreenView();
+      if (state.view === 'screen') {
+        // 婚紗照輪播模式中僅就地更新報到數與彈幕佇列，絕不重繪 <img> 避免畫面閃爍中斷！
+        if (state.screenMode === 'slideshow' && document.getElementById('slideshowStageLayer')) {
+          const checkInChip = document.getElementById('slideshowCheckInChip');
+          if (checkInChip) checkInChip.textContent = `✨ 已報到 ${feed.checkedInCount} / ${feed.totalGuestCount} 位`;
+          state.danmakuQueue = feed.messages || [];
+        } else {
+          renderBigScreenView();
+        }
+      }
     } catch (err) {
     } finally {
       state.inFlight.screen = false;
@@ -3409,9 +3787,41 @@ body.mode-screen .role-pill-static {
     }
     const tb = feed.teamBattle || (state.bundle && state.bundle.teamBattle);
     const mode = state.screenMode;
+    document.body.classList.toggle('theater-fullscreen', mode === 'slideshow' && Boolean(state.slideshow.theaterMode));
     let bodyHtml = '';
 
-    if (mode === 'battle' && tb) {
+    if (mode === 'slideshow') {
+      const ss = state.slideshow;
+      bodyHtml = `
+        <div class="slideshow-theater" id="slideshowTheater">
+          <div class="slideshow-stage-layer" id="slideshowStageLayer"></div>
+          <div class="slideshow-vignette"></div>
+          <div class="slideshow-danmaku-layer ${ss.showDanmaku ? '' : 'hidden'}" id="danmakuStage"></div>
+
+          <div class="slideshow-top-badge">
+            <span class="slideshow-pill-chip" id="slideshowCounterChip">💍 婚紗照輪播</span>
+            <span class="slideshow-pill-chip" id="slideshowCheckInChip">✨ 已報到 ${feed.checkedInCount} / ${feed.totalGuestCount} 位</span>
+          </div>
+
+          <div class="slideshow-hud">
+            <div class="row-wrap" style="gap:6px;">
+              <label class="stage-tab" style="cursor:pointer;background:rgba(201,147,160,0.38);border-color:#E8B8C4;">
+                📂 載入電腦婚紗照（支援多選）
+                <input id="slideshowLocalFiles" type="file" accept="image/*" multiple style="display:none;">
+              </label>
+              <button class="stage-tab" id="ssPrevBtn">⏮ 上一張</button>
+              <button class="stage-tab" id="ssPlayBtn">${ss.playing ? '⏸ 暫停輪播' : '▶ 繼續輪播'}</button>
+              <button class="stage-tab" id="ssNextBtn">⏭ 下一張</button>
+            </div>
+            <div class="row-wrap" style="gap:6px;">
+              <button class="stage-tab" id="ssSpeedBtn">⏱ ${ss.intervalSec} 秒／張</button>
+              <button class="stage-tab ${ss.showDanmaku ? 'active' : ''}" id="ssDanmakuToggleBtn">💬 即時彈幕：${ss.showDanmaku ? '開啟' : '隱藏'}</button>
+              <button class="stage-tab ${ss.theaterMode ? 'active' : ''}" id="ssTheaterBtn">${ss.theaterMode ? '↙ 退出純淨全螢幕' : '🎬 純淨全螢幕投影'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (mode === 'battle' && tb) {
       bodyHtml = `
         <div class="stage-card stack-lg" style="padding:32px;">
           <div style="text-align:center;">
@@ -3593,6 +4003,7 @@ body.mode-screen .role-pill-static {
           <h1 style="margin:2px 0 0;font-size:28px;color:#FFFDFD;">${esc(feed.settings.coupleNames)}・婚禮現場大螢幕</h1>
         </div>
         <div class="stage-mode-tabs">
+          <button class="stage-tab ${mode === 'slideshow' ? 'active' : ''}" data-smode="slideshow">💍 婚紗照＋彈幕</button>
           <button class="stage-tab ${mode === 'welcome' ? 'active' : ''}" data-smode="welcome">✨ 迎賓＋彈幕牆</button>
           <button class="stage-tab ${mode === 'battle' ? 'active' : ''}" data-smode="battle">🔥 男女方聲勢大比拚</button>
           <button class="stage-tab ${mode === 'leaderboard' ? 'active' : ''}" data-smode="leaderboard">🏆 積分排行榜</button>
@@ -3604,33 +4015,106 @@ body.mode-screen .role-pill-static {
       ${bodyHtml}
     `;
 
-    root.querySelectorAll('[data-smode]').forEach(btn => { btn.onclick = () => { state.screenMode = btn.dataset.smode; renderBigScreenView(); }; });
+    root.querySelectorAll('[data-smode]').forEach(btn => {
+      btn.onclick = () => {
+        state.slideshow.theaterMode = false;
+        document.body.classList.remove('theater-fullscreen');
+        state.screenMode = btn.dataset.smode;
+        renderBigScreenView();
+      };
+    });
     document.getElementById('testSpotlightBtn').onclick = () => {
-      const sample = (feed.recentCheckIns && feed.recentCheckIns[0]) || { Name: '張志明', Side: 'groom', Title: '琮岱大學室友', Avatar: 'shiba|crown|sparkle|bowtie|sky', TableId: 'T1', TableName: '琮岱摯友桌' };
+      const sample = (feed.recentCheckIns && feed.recentCheckIns[0]) || { Name: '陳沛瑄', Side: 'bride', Title: '彰師英語系1', Avatar: 'cat|flowerCrown|hearts|pearl|rose', TableId: 'T14', TableName: '彰師英語系1' };
       triggerWelcomeSpotlight(sample);
     };
-    if (mode === 'welcome') startDanmakuLoop(feed.messages || []);
+
+    if (mode === 'slideshow') {
+      updateSlideshowDom(feed);
+      startSlideshowTimer();
+      const fileInput = document.getElementById('slideshowLocalFiles');
+      if (fileInput) {
+        fileInput.onchange = e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          (state.slideshow.localUrls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (err) {} });
+          state.slideshow.localUrls = files.map(f => URL.createObjectURL(f));
+          state.slideshow.index = 0;
+          state.slideshow.playing = true;
+          updateSlideshowDom(state.screenFeed || feed);
+          startSlideshowTimer();
+          showToast(`已載入 ${files.length} 張高畫質婚紗照，同步投影彈幕中！💍`);
+        };
+      }
+      const prevBtn = document.getElementById('ssPrevBtn');
+      const nextBtn = document.getElementById('ssNextBtn');
+      const playBtn = document.getElementById('ssPlayBtn');
+      const speedBtn = document.getElementById('ssSpeedBtn');
+      const danmakuBtn = document.getElementById('ssDanmakuToggleBtn');
+      const theaterBtn = document.getElementById('ssTheaterBtn');
+      if (prevBtn) prevBtn.onclick = () => { state.slideshow.index -= 1; updateSlideshowDom(state.screenFeed || feed); };
+      if (nextBtn) nextBtn.onclick = () => { state.slideshow.index += 1; updateSlideshowDom(state.screenFeed || feed); };
+      if (playBtn) playBtn.onclick = () => { state.slideshow.playing = !state.slideshow.playing; playBtn.textContent = state.slideshow.playing ? '⏸ 暫停輪播' : '▶ 繼續輪播'; startSlideshowTimer(); };
+      if (speedBtn) speedBtn.onclick = () => {
+        const speeds = [5, 7, 10, 15];
+        const nextIdx = (speeds.indexOf(state.slideshow.intervalSec) + 1) % speeds.length;
+        state.slideshow.intervalSec = speeds[nextIdx];
+        speedBtn.textContent = `⏱ ${state.slideshow.intervalSec} 秒／張`;
+        startSlideshowTimer();
+      };
+      if (danmakuBtn) danmakuBtn.onclick = () => {
+        state.slideshow.showDanmaku = !state.slideshow.showDanmaku;
+        danmakuBtn.textContent = `💬 即時彈幕：${state.slideshow.showDanmaku ? '開啟' : '隱藏'}`;
+        danmakuBtn.classList.toggle('active', state.slideshow.showDanmaku);
+        const layer = document.getElementById('danmakuStage');
+        if (layer) layer.classList.toggle('hidden', !state.slideshow.showDanmaku);
+      };
+      if (theaterBtn) theaterBtn.onclick = () => {
+        state.slideshow.theaterMode = !state.slideshow.theaterMode;
+        document.body.classList.toggle('theater-fullscreen', state.slideshow.theaterMode);
+        theaterBtn.textContent = state.slideshow.theaterMode ? '↙ 退出純淨全螢幕' : '🎬 純淨全螢幕投影';
+        theaterBtn.classList.toggle('active', state.slideshow.theaterMode);
+        if (state.slideshow.theaterMode && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!state.slideshow.theaterMode && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+      if (state.slideshow.showDanmaku) startDanmakuLoop(feed.messages || [], true);
+    } else {
+      if (state.slideshow.timer) { clearInterval(state.slideshow.timer); state.slideshow.timer = null; }
+      if (mode === 'welcome') startDanmakuLoop(feed.messages || [], false);
+    }
   }
 
-  function startDanmakuLoop(messages) {
+  function startDanmakuLoop(messages, isSlideshowOverlay) {
+    state.danmakuQueue = messages || [];
     if (state.danmakuTimer) clearInterval(state.danmakuTimer);
-    if (!messages.length) return;
+    if (!state.danmakuQueue.length) return;
     let cursor = 0;
     const spawn = () => {
       const stage = document.getElementById('danmakuStage');
-      if (!stage) return;
-      const m = messages[cursor % messages.length];
+      if (!stage || stage.classList.contains('hidden')) return;
+      const q = state.danmakuQueue || [];
+      if (!q.length) return;
+      const m = q[cursor % q.length];
       cursor++;
       const pill = document.createElement('div');
       pill.className = 'danmaku-pill';
-      pill.style.top = (42 + (cursor % 4) * 38) + 'px';
-      pill.style.animationDuration = (9 + (cursor % 4) * 1.4) + 's';
+      if (isSlideshowOverlay) {
+        // 避開婚紗照正中央新人臉部，主要分佈於上方 12%–32% 與下方 68%–78% 軌道！
+        const lanes = [12, 20, 28, 66, 74];
+        pill.style.top = lanes[cursor % lanes.length] + '%';
+        pill.style.animationDuration = (11 + (cursor % 4) * 1.6) + 's';
+      } else {
+        pill.style.top = (42 + (cursor % 4) * 38) + 'px';
+        pill.style.animationDuration = (9 + (cursor % 4) * 1.4) + 's';
+      }
       pill.innerHTML = `<span style="color:var(--stage-gold);font-weight:700;">${esc(m.GuestName)}</span><span>${esc(m.Content)}</span>`;
       stage.appendChild(pill);
-      setTimeout(() => pill.remove(), 14000);
+      setTimeout(() => pill.remove(), 17000);
     };
     spawn();
-    state.danmakuTimer = setInterval(spawn, 2200);
+    state.danmakuTimer = setInterval(spawn, isSlideshowOverlay ? 2600 : 2200);
   }
 
   // ==========================================================================
@@ -4041,8 +4525,9 @@ body.mode-screen .role-pill-static {
 
       <!-- 現場彩排測試工具 -->
       <section class="card stack-sm">
-        <h2 class="section-title" style="font-size:19px;">🎬 婚禮現場彩排工具</h2>
+        <h2 class="section-title" style="font-size:19px;">🎬 婚禮現場彩排與 0109 名單匯入工具</h2>
         <div class="row-wrap">
+          <button class="btn btn-primary btn-sm" id="importReal0109Btn">📥 一鍵匯入 0109 蘭克斯特 248 人與 24 桌圖</button>
           <button class="btn btn-groom btn-sm" id="simGroomBtn">模擬男方親友報到</button>
           <button class="btn btn-bride btn-sm" id="simBrideBtn">模擬女方親友報到</button>
           <button class="btn btn-outline btn-sm" id="simDanmakuBtn">模擬發送祝福彈幕</button>
@@ -4162,25 +4647,15 @@ body.mode-screen .role-pill-static {
     return `
       <div class="grid-2" style="align-items:start;">
         <section class="card stack-sm">
-          <div class="row-between">
-            <div><h2 class="section-title" style="font-size:19px;">🗺️ 座位平面圖即時預覽</h2><p class="section-desc">修改桌次座標 (X/Y: 0–100) 後即時反映在賓客端</p></div>
-            <button class="btn btn-primary btn-sm" id="openAddTableBtn">＋ 新增桌次</button>
+          <div class="row-between" style="flex-wrap:wrap;">
+            <div><h2 class="section-title" style="font-size:19px;">🗺️ 蘭克斯特座位平面圖（${d.tables.length} 桌）</h2><p class="section-desc">點擊圖上任一桌位即可編輯座標與歡迎詞（藍＝男方／粉＝女方）</p></div>
+            <div class="row-wrap">
+              <button class="btn btn-outline btn-sm" id="adminViewVenueMapBtn">🖼️ 場地原圖</button>
+              <button class="btn btn-primary btn-sm" id="openAddTableBtn">＋ 新增桌次</button>
+            </div>
           </div>
           <div class="floorplan-box">
-            <svg viewBox="0 0 400 330" class="floorplan-svg">
-              <rect x="92" y="10" width="216" height="34" rx="14" fill="#5D6B7E"/>
-              <text x="200" y="32" text-anchor="middle" fill="#F7ECEF" font-size="13" font-weight="700">✨ ${esc(d.settings.coupleNames)} 主舞台 ✨</text>
-              <rect x="182" y="44" width="36" height="274" fill="#EBD8DF" opacity="0.7"/>
-              ${d.tables.map(t => {
-                const cx = Math.round((Number(t.PosX) / 100) * 360 + 20);
-                const cy = Math.round((Number(t.PosY) / 100) * 280 + 25);
-                return `<g class="edit-table-btn" data-tid="${esc(t.TableId)}" style="cursor:pointer;">
-                  <circle cx="${cx}" cy="${cy}" r="${t.TableId === 'T0' ? 27 : 22}" fill="${t.TableId === 'T0' ? '#C993A0' : '#7E9FBD'}" stroke="#FFF" stroke-width="2"/>
-                  <text x="${cx}" y="${cy - 1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFF">${esc(t.TableId)}</text>
-                  <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="9" fill="#F7ECEF">${esc(t.TableName.slice(0, 4))}</text>
-                </g>`;
-              }).join('')}
-            </svg>
+            ${renderLancasterFloorplanSvg(d.tables, { isAdmin: true, coupleNames: d.settings.coupleNames })}
           </div>
         </section>
 
@@ -4387,6 +4862,12 @@ body.mode-screen .role-pill-static {
           <div class="field" style="margin-bottom:0;"><label>一週年時光膠囊收件 Email（多組逗號分隔）</label><input id="setEmail" class="input" value="${esc(s.coupleEmail || '')}"></div>
         </div>
         <div class="divider"></div>
+        <h3 class="section-title" style="font-size:16px;">💍 大螢幕婚紗照輪播＋彈幕・雲端照片清單（選填）</h3>
+        <div class="field" style="margin-bottom:0;">
+          <label>每行貼上一張婚紗照圖片網址或 Google Drive 公開分享連結（投影端也可直接點「📂 載入電腦婚紗照」零延遲播 4K 原圖）</label>
+          <textarea id="setWeddingSlides" class="textarea" rows="3" placeholder="https://drive.google.com/file/d/你的照片ID/view&#10;https://example.com/wedding-photo-2.jpg">${esc(s.weddingSlides || '')}</textarea>
+        </div>
+        <div class="divider"></div>
         <h3 class="section-title" style="font-size:16px;">🔐 三組後場密碼管理</h3>
         <div class="grid-3">
           <div class="field" style="margin-bottom:0;"><label>👰 新娘儀表板密碼</label><input id="setBridePwd" class="input" value="${esc(s.bridePassword || '')}"></div>
@@ -4471,16 +4952,32 @@ body.mode-screen .role-pill-static {
         await refreshGuestBundle(true);
       };
     }
+    const imp0109 = document.getElementById('importReal0109Btn');
+    if (imp0109) {
+      imp0109.onclick = async () => {
+        if (!confirm('確定要將 0109 蘭克斯特 24 桌座位圖與 248 位賓客名單一鍵寫入系統嗎？（會完整保留既有的禮金與題庫）')) return;
+        imp0109.disabled = true; imp0109.textContent = '匯入 248 位賓客與 24 桌圖中…';
+        try {
+          const res = await callApi('adminImportReal0109Data', { password: state.passwords.admin });
+          clearAllSwr();
+          showToast(`匯入完成！已同步 ${res.tableCount || 24} 桌與 ${res.guestCount || 248} 位賓客 🎉`);
+          applyAdminOverview(res);
+        } catch (err) {
+          showToast('匯入失敗（若為線上 GAS 請先將新版 gas/Code.gs 貼回並建立新版本）：' + err.message, true);
+          imp0109.disabled = false; imp0109.textContent = '📥 一鍵匯入 0109 蘭克斯特 248 人與 24 桌圖';
+        }
+      };
+    }
     const simG = document.getElementById('simGroomBtn');
     if (simG) simG.onclick = async () => { await callApi('checkInGuest', { guestName: '劉承翰', tableId: 'T1', side: 'groom', title: '琮岱死黨兄弟', avatar: randomAvatarString() }); showToast('已模擬男方親友報到！'); refreshAdminOverview(); };
     const simB = document.getElementById('simBrideBtn');
-    if (simB) simB.onclick = async () => { await callApi('checkInGuest', { guestName: '蘇怡君', tableId: 'T2', side: 'bride', title: '美雅超強閨蜜', avatar: randomAvatarString() }); showToast('已模擬女方親友報到！'); refreshAdminOverview(); };
+    if (simB) simB.onclick = async () => { await callApi('checkInGuest', { guestName: '蘇怡君', tableId: 'T14', side: 'bride', title: '美雅超強閨蜜', avatar: randomAvatarString() }); showToast('已模擬女方親友報到！'); refreshAdminOverview(); };
     const simD = document.getElementById('simDanmakuBtn');
     if (simD) simD.onclick = async () => { await callApi('postWallMessage', { guestId: 'G002', guestName: '彩排小幫手', tableName: '主舞台測試', content: '祝張琮岱 ♥ 廖美雅百年好合，幸福爆棚！🌸🥂' }); showToast('已發送測試彈幕！'); refreshAdminOverview(); };
     const rstCh = document.getElementById('resetCheersBtn');
     if (rstCh) rstCh.onclick = async () => { const res = await callApi('updateWeddingSettings', { password: state.passwords.admin, updates: {}, resetCheers: true }); showToast('已歸零男女方集氣分數！'); applyAdminOverview(res); };
     const rstDemo = document.getElementById('resetDemoBtn');
-    if (rstDemo) rstDemo.onclick = () => { localStorage.removeItem(DEMO_KEY); localStorage.removeItem('wedding_current_guest_id_v2'); state.guestId = ''; showToast('已重置彩排範例資料！'); refreshAdminOverview(); refreshGuestBundle(true); };
+    if (rstDemo) rstDemo.onclick = () => { localStorage.removeItem(DEMO_KEY); localStorage.removeItem('wedding_current_guest_id_v2'); clearAllSwr(); state.guestId = ''; showToast('已重置彩排範例資料！'); refreshAdminOverview(); refreshGuestBundle(true); };
 
     // Guests Tab
     const gSearch = document.getElementById('adminGuestSearchInput');
@@ -4500,6 +4997,8 @@ body.mode-screen .role-pill-static {
     });
 
     // Tables Tab
+    const adminMapImg = document.getElementById('adminViewVenueMapBtn');
+    if (adminMapImg) adminMapImg.onclick = openVenueFloorplanModal;
     const addTBtn = document.getElementById('openAddTableBtn');
     if (addTBtn) addTBtn.onclick = () => openAdminTableModal(null);
     root.querySelectorAll('.edit-table-btn').forEach(btn => { btn.onclick = () => openAdminTableModal(d.tables.find(x => x.TableId === btn.dataset.tid)); });
@@ -4586,13 +5085,15 @@ body.mode-screen .role-pill-static {
               weddingDate: document.getElementById('setDate').value,
               anniversaryDate: document.getElementById('setAnni').value,
               coupleEmail: document.getElementById('setEmail').value.trim(),
+              weddingSlides: document.getElementById('setWeddingSlides') ? document.getElementById('setWeddingSlides').value.trim() : '',
               bridePassword: document.getElementById('setBridePwd').value.trim(),
               receptionPassword: document.getElementById('setRecPwd').value.trim(),
               adminPassword: newAdminPwd
             }
           });
-          if (newAdminPwd) state.passwords.admin = newAdminPwd;
-          showToast('所有婚禮設定與密碼已儲存！✨');
+          if (newAdminPwd) { state.passwords.admin = newAdminPwd; setSavedRolePwd('admin', newAdminPwd); }
+          clearSwr('screenFeed', false);
+          showToast('所有婚禮設定、婚紗照清單與密碼已儲存！✨');
           applyAdminOverview(res);
         } catch (err) { showToast(err.message, true); }
       };
@@ -4864,6 +5365,34 @@ body.mode-screen .role-pill-static {
     document.getElementById('roleLoginBtn').onclick = doLogin;
     document.getElementById('rolePwdInput').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
   }
+
+  let enteredNativeFullscreenAt = 0;
+  function exitTheaterFullscreenIfActive() {
+    if (!state.slideshow.theaterMode) return;
+    state.slideshow.theaterMode = false;
+    enteredNativeFullscreenAt = 0;
+    document.body.classList.remove('theater-fullscreen');
+    const theaterBtn = document.getElementById('ssTheaterBtn');
+    if (theaterBtn) {
+      theaterBtn.textContent = '🎬 純淨全螢幕投影';
+      theaterBtn.classList.remove('active');
+    }
+  }
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.slideshow.theaterMode) {
+      exitTheaterFullscreenIfActive();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      enteredNativeFullscreenAt = Date.now();
+    } else if (state.slideshow.theaterMode && enteredNativeFullscreenAt > 0 && (Date.now() - enteredNativeFullscreenAt) > 400) {
+      exitTheaterFullscreenIfActive();
+    }
+  });
 
   window.addEventListener('DOMContentLoaded', initApp);
 })();

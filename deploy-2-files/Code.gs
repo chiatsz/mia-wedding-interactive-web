@@ -44,6 +44,7 @@ function onOpen() {
       .addItem('2️⃣ 建立 Google Drive 婚禮共享相簿資料夾', 'setupWeddingPhotoFolder')
       .addItem('3️⃣ 啟用「一週年時光膠囊」每日自動寄信排程', 'setupTimeCapsuleTrigger')
       .addSeparator()
+      .addItem('4️⃣ 一鍵匯入 0109 蘭克斯特 248 位賓客與 24 桌座位圖', 'importReal0109SeatingData')
       .addItem('✉️ 立即測試發送今日到期之時光膠囊信件', 'sendScheduledTimeCapsules')
       .addToUi();
   } catch (e) {
@@ -181,6 +182,8 @@ function dispatchApiAction_(action, payload) {
       return adminManageGift(payload || {});
     case 'adminDeletePhoto':
       return adminDeletePhoto(payload || {});
+    case 'adminImportReal0109Data':
+      return adminImportReal0109Data(payload || {});
     default:
       throw new Error('未知的 API action: ' + action);
   }
@@ -219,10 +222,8 @@ function setupWeddingWorkbook() {
     throw new Error('請將此 Apps Script 綁定於 Google 試算表中，或先建立試算表後再執行。');
   }
 
-  const today = new Date();
-  const weddingDate = Utilities.formatDate(today, 'Asia/Taipei', 'yyyy-MM-dd');
-  const nextYear = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
-  const anniversaryDate = Utilities.formatDate(nextYear, 'Asia/Taipei', 'yyyy-MM-dd');
+  const weddingDate = '2027-01-09';
+  const anniversaryDate = '2028-01-09';
 
   const schemas = [
     {
@@ -235,46 +236,28 @@ function setupWeddingWorkbook() {
         ['brideName', '廖美雅', '新娘姓名'],
         ['weddingDate', weddingDate, '婚禮日期 (YYYY-MM-DD)'],
         ['anniversaryDate', anniversaryDate, '一週年時光膠囊自動寄信日 (YYYY-MM-DD)'],
-        ['venueName', '幸福花苑宴會廳', '婚宴場地名稱'],
+        ['venueName', '蘭克斯特 Lancaster House（君品 Collection）', '婚宴場地名稱'],
         ['targetGiftAmount', '680000', '尾款目標金額（新台幣）'],
         ['bridePassword', '5201314', '新娘安心儀表板密碼'],
         ['receptionPassword', '8888', '收禮桌人員密碼'],
         ['adminPassword', 'admin2026', '主持人與後台密碼'],
-        ['groomCheers', '180', '男方親友（琮岱戰隊）集氣聲勢分數'],
-        ['brideCheers', '160', '女方親友（美雅戰隊）集氣聲勢分數'],
+        ['groomCheers', '0', '男方親友（琮岱戰隊）集氣聲勢分數'],
+        ['brideCheers', '0', '女方親友（美雅戰隊）集氣聲勢分數'],
         ['coupleEmail', Session.getActiveUser().getEmail() || 'couple@example.com', '一週年時光膠囊收件信箱（多組以逗號分隔）'],
         ['driveFolderId', '', '共享拍貼相簿的 Google Drive 資料夾 ID（留空自動建立）'],
-        ['driveFolderUrl', '', '共享拍貼相簿的 Google Drive 公開連結']
+        ['driveFolderUrl', '', '共享拍貼相簿的 Google Drive 公開連結'],
+        ['weddingSlides', '', '大螢幕婚紗照輪播雲端網址清單（每行一個圖片或 Google Drive 分享連結）']
       ]
     },
     {
       name: SHEETS.TABLES,
       headers: ['TableId', 'TableName', 'Zone', 'PosX', 'PosY', 'Seats', 'WelcomeMessage'],
-      rows: [
-        ['T0', '主桌', '中央前方', 50, 22, 12, '最親愛的家人們，謝謝您們一路以來的栽培與祝福，今天有您們見證琮岱與美雅的幸福，是我們最珍貴的禮物！'],
-        ['T1', '琮岱摯友桌', '左側前排', 22, 40, 10, '琮岱的大學同窗與麻吉們！從宿舍宵夜吃到今天喝喜酒，今晚不醉不歸，記得幫男方親友衝聲勢！'],
-        ['T2', '美雅閨蜜桌', '右側前排', 78, 40, 10, '美雅最愛的姊妹們！謝謝妳們陪我挑婚紗、聽我碎念，今天妳們都是全場最美，快幫女方戰隊集氣！'],
-        ['T3', '設計研發戰友桌', '左側中排', 22, 60, 10, '感謝各位神隊友在籌備婚禮期間罩著進度，今天完全不用開會，安心享受大餐與遊戲！'],
-        ['T4', '新郎球友熱血桌', '右側中排', 78, 60, 10, '週六早上七點的球場兄弟們，今天不用跑快攻，但快問快答跟聲勢大比拚一定要拿第一名！'],
-        ['T5', '旅行同好桌', '左側後排', 22, 80, 10, '一起看過極光、追過櫻花的旅伴們，我們人生的新旅程今天正式啟航，謝謝你們來祝福！'],
-        ['T6', '家族歡聚桌', '右側後排', 78, 80, 10, '親愛的叔叔阿姨與表兄弟姊妹們，好久不見！歡迎盡情享用佳餚，等下敬酒見！']
-      ]
+      rows: getReal0109TablesRows_()
     },
     {
       name: SHEETS.GUESTS,
       headers: ['GuestId', 'Name', 'PhoneLast3', 'TableId', 'Side', 'Title', 'Avatar', 'CheckedIn', 'CheckInTime', 'Points', 'Badges', 'Note'],
-      rows: [
-        ['G001', '張志明', '318', 'T1', 'groom', '新郎大學室友', 'shiba|crown|sparkle|bowtie|sky', false, '', 150, '初來乍到', '吃素'],
-        ['G002', '林佳穎', '902', 'T2', 'bride', '新娘頭號閨蜜', 'cat|flowerCrown|hearts|pearl|rose', true, new Date().toISOString(), 420, '初來乍到,祝福大使', ''],
-        ['G003', '王大衛', '455', 'T3', 'groom', '神隊友工程師', 'penguin|partyHat|sunglasses|champagne|mint', true, new Date().toISOString(), 310, '初來乍到', ''],
-        ['G004', '陳雅婷', '771', 'T2', 'bride', '伴娘團軍師', 'bunny|heartBand|smile|bouquet|peach', true, new Date().toISOString(), 530, '初來乍到,鷹眼偵探', ''],
-        ['G005', '黃柏翰', '209', 'T4', 'groom', '三分球神射手', 'bear|beret|glasses|bowtie|gold', false, '', 0, '', '攜伴1位'],
-        ['G006', '吳佩珊', '614', 'T1', 'bride', '社團學姊', 'fox|crown|sparkle|pearl|rose', true, new Date().toISOString(), 260, '初來乍到', '需兒童椅'],
-        ['G007', '周子豪', '883', 'T5', 'groom', '冰島旅伴攝影師', 'shiba|beret|sunglasses|champagne|sky', false, '', 0, '', ''],
-        ['G008', '蔡宜蓁', '126', 'T3', 'bride', '美雅設計夥伴', 'cat|flowerCrown|smile|bouquet|peach', false, '', 0, '', ''],
-        ['G009', '許家豪', '540', 'T4', 'groom', '籃球隊長', 'bear|partyHat|sparkle|bowtie|gold', false, '', 0, '', ''],
-        ['G010', '鄭曉嵐', '397', 'T6', 'bride', '表妹小幫手', 'bunny|heartBand|hearts|pearl|rose', true, new Date().toISOString(), 180, '初來乍到', '']
-      ]
+      rows: getReal0109GuestsRows_()
     },
     {
       name: SHEETS.GIFTS,
@@ -436,9 +419,10 @@ function getPublicSettings() {
     brideName: map.brideName || '廖美雅',
     weddingDate: map.weddingDate || '',
     anniversaryDate: map.anniversaryDate || '',
-    venueName: map.venueName || '幸福花苑宴會廳',
+    venueName: map.venueName || '蘭克斯特 Lancaster House（君品 Collection）',
     targetGiftAmount: Number(map.targetGiftAmount || 680000),
     driveFolderUrl: map.driveFolderUrl || '',
+    weddingSlides: map.weddingSlides || '',
     webAppUrl: getWebAppUrl_()
   };
 }
@@ -892,72 +876,253 @@ function postWallMessage(payload) {
   });
 }
 
-// --- 新人故事快問快答 ---
-function getQuizStatus(guestId) {
-  const questions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
-  const stateRows = readTableObjects_(SHEETS.QUIZ_STATE);
-  const answers = readTableObjects_(SHEETS.QUIZ_ANSWERS);
+// --- 新人故事快問快答（250+ 人高併發無鎖快取 + 批次寫入架構） ---
+const QUIZ_LIVE_META_KEY_ = 'quiz_live_meta_v2';
+const QUIZ_PUB_STATUS_KEY_ = 'quiz_pub_status_v2';
+const QUIZ_ANS_PREFIX_ = 'qans_v2_';
 
+function getQuizLiveMeta_() {
+  try {
+    const raw = CacheService.getScriptCache().get(QUIZ_LIVE_META_KEY_);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+
+  const stateRows = readTableObjects_(SHEETS.QUIZ_STATE);
+  const questions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
   const stateObj = stateRows[0] || { State: 'WAITING', CurrentQuestionIndex: 1, StartedAtMs: 0 };
   const currentIndex = Number(stateObj.CurrentQuestionIndex || 1);
-  const currentQ = questions.find(function (q) { return Number(q.QuestionIndex) === currentIndex; }) || questions[0] || null;
+  const q = questions.find(function (item) { return Number(item.QuestionIndex) === currentIndex; }) || questions[0] || null;
 
-  // 統計當題作答分布
-  const qAnswers = answers.filter(function (a) { return Number(a.QuestionIndex) === currentIndex; });
-  const optionCounts = [0, 0, 0, 0];
-  qAnswers.forEach(function (a) {
-    const idx = Number(a.SelectedIndex);
-    if (idx >= 0 && idx < 4) optionCounts[idx]++;
+  const meta = {
+    state: stateObj.State || 'WAITING',
+    currentIndex: currentIndex,
+    startedAtMs: Number(stateObj.StartedAtMs || 0),
+    timeLimitSec: q ? Number(q.TimeLimitSec || 20) : 20,
+    correctIndex: q ? Number(q.CorrectIndex || 0) : 0
+  };
+  try {
+    CacheService.getScriptCache().put(QUIZ_LIVE_META_KEY_, JSON.stringify(meta), 600);
+  } catch (e) {}
+  return meta;
+}
+
+function getCachedAnswersForQuestion_(qIndex, guests) {
+  const result = [];
+  if (!guests || !guests.length) return result;
+  try {
+    const cache = CacheService.getScriptCache();
+    const keys = guests.map(function (g) { return QUIZ_ANS_PREFIX_ + qIndex + '_' + g.GuestId; });
+    // GAS CacheService.getAll 支援大批次讀取，每批 100 筆極速完成 (~15ms)
+    for (let i = 0; i < keys.length; i += 100) {
+      const batch = keys.slice(i, i + 100);
+      const map = cache.getAll(batch);
+      Object.keys(map).forEach(function (k) {
+        if (!map[k]) return;
+        try { result.push(JSON.parse(map[k])); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+  return result;
+}
+
+function flushQuizAnswersToSheet_(qIndex) {
+  const guests = readTableObjects_(SHEETS.GUESTS);
+  const cachedList = getCachedAnswersForQuestion_(qIndex, guests);
+  if (!cachedList.length) return 0;
+
+  const ansSheet = getSheet_(SHEETS.QUIZ_ANSWERS);
+  const existing = readTableObjects_(SHEETS.QUIZ_ANSWERS);
+  const seen = {};
+  existing.forEach(function (a) {
+    if (Number(a.QuestionIndex) === Number(qIndex)) seen[String(a.GuestId)] = true;
   });
 
-  // 檢查此賓客是否已作答本題
-  let myAnswer = null;
-  if (guestId) {
-    myAnswer = qAnswers.find(function (a) { return a.GuestId === guestId; }) || null;
+  const rowsToAppend = [];
+  cachedList.forEach(function (c) {
+    if (!c || !c.g || seen[String(c.g)]) return;
+    seen[String(c.g)] = true;
+    rowsToAppend.push([
+      c.t ? new Date(c.t).toISOString() : new Date().toISOString(),
+      String(c.g),
+      String(c.n || '婚禮貴賓'),
+      Number(qIndex),
+      Number(c.s),
+      Boolean(c.c),
+      Number(c.p || 0)
+    ]);
+  });
+
+  if (rowsToAppend.length > 0) {
+    ansSheet.getRange(ansSheet.getLastRow() + 1, 1, rowsToAppend.length, 7).setValues(rowsToAppend);
+  }
+  return rowsToAppend.length;
+}
+
+function awardQuizBonusPointsBatch_() {
+  const settingsMap = getSettingsMap_();
+  if (String(settingsMap.quizPointsAwarded || '') === 'true') return 0;
+
+  const answers = readTableObjects_(SHEETS.QUIZ_ANSWERS);
+  const bonusByGuest = {};
+  answers.forEach(function (a) {
+    const sc = Number(a.Score || 0);
+    if (sc > 0 && a.GuestId) {
+      bonusByGuest[String(a.GuestId)] = (bonusByGuest[String(a.GuestId)] || 0) + Math.round(sc * 0.2);
+    }
+  });
+  const guestIds = Object.keys(bonusByGuest);
+  if (!guestIds.length) return 0;
+
+  const sheet = getSheet_(SHEETS.GUESTS);
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return 0;
+  const col = indexMap_(data[0]);
+  let changed = 0;
+
+  for (let i = 1; i < data.length; i++) {
+    const gid = String(data[i][col.GuestId]);
+    if (bonusByGuest[gid]) {
+      data[i][col.Points] = Number(data[i][col.Points] || 0) + bonusByGuest[gid];
+      data[i][col.Badges] = addBadge_(data[i][col.Badges], '懂新人達人');
+      changed++;
+    }
+  }
+  if (changed > 0) {
+    sheet.getRange(2, 1, data.length - 1, data[0].length).setValues(data.slice(1));
+  }
+  setSettingValue_('quizPointsAwarded', 'true');
+  return changed;
+}
+
+function getQuizStatus(guestId) {
+  let pub = null;
+  if (!_bypassCache_) {
+    try {
+      const cachedPub = CacheService.getScriptCache().get(QUIZ_PUB_STATUS_KEY_);
+      if (cachedPub) pub = JSON.parse(cachedPub);
+    } catch (e) {}
   }
 
-  // 計算「最懂新人的朋友」快問快答專屬榜單
-  const scoreMap = {};
-  answers.forEach(function (a) {
-    if (!scoreMap[a.GuestId]) {
-      scoreMap[a.GuestId] = { GuestId: a.GuestId, GuestName: a.GuestName, QuizScore: 0, CorrectCount: 0 };
-    }
-    scoreMap[a.GuestId].QuizScore += Number(a.Score || 0);
-    if (toBool_(a.IsCorrect)) scoreMap[a.GuestId].CorrectCount += 1;
-  });
-  const quizLeaderboard = Object.keys(scoreMap)
-    .map(function (k) { return scoreMap[k]; })
-    .sort(function (a, b) { return b.QuizScore - a.QuizScore; })
-    .slice(0, 10);
+  if (!pub) {
+    const questions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
+    const stateRows = readTableObjects_(SHEETS.QUIZ_STATE);
+    const answers = readTableObjects_(SHEETS.QUIZ_ANSWERS);
+    const guests = readTableObjects_(SHEETS.GUESTS);
 
-  const showAnswer = stateObj.State === 'REVEAL' || stateObj.State === 'FINISHED';
+    const stateObj = stateRows[0] || { State: 'WAITING', CurrentQuestionIndex: 1, StartedAtMs: 0 };
+    const currentIndex = Number(stateObj.CurrentQuestionIndex || 1);
+    const currentQ = questions.find(function (q) { return Number(q.QuestionIndex) === currentIndex; }) || questions[0] || null;
+
+    // 合併試算表已入庫作答 + 進行中快取作答（250人即時作答不搶鎖）
+    const qAnswersMap = {};
+    answers.forEach(function (a) {
+      if (Number(a.QuestionIndex) === currentIndex) {
+        qAnswersMap[String(a.GuestId)] = {
+          GuestId: String(a.GuestId),
+          GuestName: a.GuestName,
+          SelectedIndex: Number(a.SelectedIndex),
+          IsCorrect: toBool_(a.IsCorrect),
+          Score: Number(a.Score || 0)
+        };
+      }
+    });
+    if (stateObj.State === 'ACTIVE') {
+      const liveCached = getCachedAnswersForQuestion_(currentIndex, guests);
+      liveCached.forEach(function (c) {
+        if (c && c.g && !qAnswersMap[String(c.g)]) {
+          qAnswersMap[String(c.g)] = {
+            GuestId: String(c.g),
+            GuestName: String(c.n || '婚禮貴賓'),
+            SelectedIndex: Number(c.s),
+            IsCorrect: Boolean(c.c),
+            Score: Number(c.p || 0)
+          };
+        }
+      });
+    }
+
+    const qAnswers = Object.keys(qAnswersMap).map(function (k) { return qAnswersMap[k]; });
+    const optionCounts = [0, 0, 0, 0];
+    qAnswers.forEach(function (a) {
+      if (a.SelectedIndex >= 0 && a.SelectedIndex < 4) optionCounts[a.SelectedIndex]++;
+    });
+
+    const scoreMap = {};
+    answers.forEach(function (a) {
+      if (!scoreMap[a.GuestId]) {
+        scoreMap[a.GuestId] = { GuestId: a.GuestId, GuestName: a.GuestName, QuizScore: 0, CorrectCount: 0 };
+      }
+      scoreMap[a.GuestId].QuizScore += Number(a.Score || 0);
+      if (toBool_(a.IsCorrect)) scoreMap[a.GuestId].CorrectCount += 1;
+    });
+    const quizLeaderboard = Object.keys(scoreMap)
+      .map(function (k) { return scoreMap[k]; })
+      .sort(function (a, b) { return b.QuizScore - a.QuizScore; })
+      .slice(0, 10);
+
+    const showAnswer = stateObj.State === 'REVEAL' || stateObj.State === 'FINISHED';
+
+    pub = {
+      state: stateObj.State || 'WAITING',
+      currentQuestionIndex: currentIndex,
+      totalQuestions: questions.length,
+      startedAtMs: Number(stateObj.StartedAtMs || 0),
+      serverTimeMs: Date.now(),
+      question: currentQ
+        ? {
+            QuestionIndex: Number(currentQ.QuestionIndex),
+            Question: currentQ.Question,
+            Options: [currentQ.OptionA, currentQ.OptionB, currentQ.OptionC, currentQ.OptionD],
+            TimeLimitSec: Number(currentQ.TimeLimitSec || 20),
+            CorrectIndex: showAnswer ? Number(currentQ.CorrectIndex) : -1,
+            Story: showAnswer ? currentQ.Story : ''
+          }
+        : null,
+      optionCounts: optionCounts,
+      answeredCount: qAnswers.length,
+      quizLeaderboard: quizLeaderboard,
+      _flushedByGuest: qAnswersMap
+    };
+
+    if (!_bypassCache_) {
+      try {
+        const pubForCache = Object.assign({}, pub);
+        delete pubForCache._flushedByGuest;
+        CacheService.getScriptCache().put(QUIZ_PUB_STATUS_KEY_, JSON.stringify(pubForCache), 3);
+      } catch (e) {}
+    }
+  }
+
+  let myAnswer = null;
+  if (guestId) {
+    try {
+      const personalRaw = CacheService.getScriptCache().get(QUIZ_ANS_PREFIX_ + pub.currentQuestionIndex + '_' + guestId);
+      if (personalRaw) {
+        const c = JSON.parse(personalRaw);
+        myAnswer = { SelectedIndex: Number(c.s), IsCorrect: Boolean(c.c), Score: Number(c.p || 0) };
+      }
+    } catch (e) {}
+    if (!myAnswer && pub._flushedByGuest && pub._flushedByGuest[guestId]) {
+      const a = pub._flushedByGuest[guestId];
+      myAnswer = { SelectedIndex: a.SelectedIndex, IsCorrect: a.IsCorrect, Score: a.Score };
+    } else if (!myAnswer && !pub._flushedByGuest) {
+      const answers = readTableObjects_(SHEETS.QUIZ_ANSWERS);
+      const found = answers.find(function (a) { return a.GuestId === guestId && Number(a.QuestionIndex) === pub.currentQuestionIndex; });
+      if (found) myAnswer = { SelectedIndex: Number(found.SelectedIndex), IsCorrect: toBool_(found.IsCorrect), Score: Number(found.Score || 0) };
+    }
+  }
 
   return {
-    state: stateObj.State || 'WAITING',
-    currentQuestionIndex: currentIndex,
-    totalQuestions: questions.length,
-    startedAtMs: Number(stateObj.StartedAtMs || 0),
+    state: pub.state,
+    currentQuestionIndex: pub.currentQuestionIndex,
+    totalQuestions: pub.totalQuestions,
+    startedAtMs: pub.startedAtMs,
     serverTimeMs: Date.now(),
-    question: currentQ
-      ? {
-          QuestionIndex: Number(currentQ.QuestionIndex),
-          Question: currentQ.Question,
-          Options: [currentQ.OptionA, currentQ.OptionB, currentQ.OptionC, currentQ.OptionD],
-          TimeLimitSec: Number(currentQ.TimeLimitSec || 20),
-          CorrectIndex: showAnswer ? Number(currentQ.CorrectIndex) : -1,
-          Story: showAnswer ? currentQ.Story : ''
-        }
-      : null,
-    optionCounts: optionCounts,
-    answeredCount: qAnswers.length,
-    myAnswer: myAnswer
-      ? {
-          SelectedIndex: Number(myAnswer.SelectedIndex),
-          IsCorrect: toBool_(myAnswer.IsCorrect),
-          Score: Number(myAnswer.Score || 0)
-        }
-      : null,
-    quizLeaderboard: quizLeaderboard
+    question: pub.question,
+    optionCounts: pub.optionCounts,
+    answeredCount: pub.answeredCount,
+    myAnswer: myAnswer,
+    quizLeaderboard: pub.quizLeaderboard
   };
 }
 
@@ -971,60 +1136,48 @@ function submitQuizAnswer(payload) {
     throw new Error('選項格式錯誤');
   }
 
-  return withLock_(function () {
-    const stateRows = readTableObjects_(SHEETS.QUIZ_STATE);
-    const stateObj = stateRows[0];
-    if (!stateObj || stateObj.State !== 'ACTIVE') {
-      throw new Error('目前尚未開放作答或本題時間已結束！');
-    }
+  // 高併發無鎖快速路徑：完全不開試算表、不卡 LockService，單人僅 ~20ms！
+  const meta = getQuizLiveMeta_();
+  if (!meta || meta.state !== 'ACTIVE') {
+    throw new Error('目前尚未開放作答或本題時間已結束！');
+  }
 
-    const qIndex = Number(stateObj.CurrentQuestionIndex || 1);
-    const questions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
-    const q = questions.find(function (item) { return Number(item.QuestionIndex) === qIndex; });
-    if (!q) throw new Error('找不到題目');
+  const qIndex = Number(meta.currentIndex || 1);
+  const ansKey = QUIZ_ANS_PREFIX_ + qIndex + '_' + guestId;
+  const cache = CacheService.getScriptCache();
 
-    const answers = readTableObjects_(SHEETS.QUIZ_ANSWERS);
-    const existing = answers.find(function (a) {
-      return a.GuestId === guestId && Number(a.QuestionIndex) === qIndex;
-    });
-    if (existing) {
-      throw new Error('這一題您已經送出答案囉！');
-    }
+  if (cache.get(ansKey)) {
+    throw new Error('這一題您已經送出答案囉！');
+  }
 
-    const timeLimitMs = Number(q.TimeLimitSec || 20) * 1000;
-    const elapsedMs = Math.max(0, Date.now() - Number(stateObj.StartedAtMs || Date.now()));
-    const isCorrect = selectedIndex === Number(q.CorrectIndex);
+  const timeLimitMs = Number(meta.timeLimitSec || 20) * 1000;
+  const elapsedMs = Math.max(0, Date.now() - Number(meta.startedAtMs || Date.now()));
+  const isCorrect = selectedIndex === Number(meta.correctIndex);
 
-    // 速度加權計分：答對基礎 500 分 + 剩餘時間最高 500 分
-    let score = 0;
-    if (isCorrect) {
-      const ratio = Math.max(0, 1 - elapsedMs / timeLimitMs);
-      score = Math.round(500 + 500 * ratio);
-    }
+  let score = 0;
+  if (isCorrect) {
+    const ratio = Math.max(0, 1 - elapsedMs / timeLimitMs);
+    score = Math.round(500 + 500 * ratio);
+  }
 
-    const ansSheet = getSheet_(SHEETS.QUIZ_ANSWERS);
-    ansSheet.appendRow([
-      new Date().toISOString(),
-      guestId,
-      guestName,
-      qIndex,
-      selectedIndex,
-      isCorrect,
-      score
-    ]);
+  const entry = {
+    g: guestId,
+    n: guestName,
+    s: selectedIndex,
+    c: isCorrect,
+    p: score,
+    t: Date.now()
+  };
+  cache.put(ansKey, JSON.stringify(entry), 7200);
 
-    // 同步將快問快答的 20% 積分計入全場總積分
-    if (score > 0) {
-      addPointsAndBadgeToGuest_(guestId, Math.round(score * 0.2), '懂新人達人');
-    }
-
-    return {
-      ok: true,
-      isCorrect: isCorrect,
-      score: score,
-      quiz: getQuizStatus(guestId)
-    };
-  });
+  return {
+    ok: true,
+    questionIndex: qIndex,
+    selectedIndex: selectedIndex,
+    isCorrect: isCorrect,
+    score: score,
+    myAnswer: { SelectedIndex: selectedIndex, IsCorrect: isCorrect, Score: score }
+  };
 }
 
 function hostControlQuiz(payload) {
@@ -1035,10 +1188,16 @@ function hostControlQuiz(payload) {
     const sheet = getSheet_(SHEETS.QUIZ_STATE);
     const questions = readTableObjects_(SHEETS.QUIZ_QUESTIONS);
     const action = payload.action;
+    const cache = CacheService.getScriptCache();
 
     let currentIdx = Number(sheet.getRange(2, 2).getValue() || 1);
     let nextState = 'WAITING';
     let startedAt = Number(sheet.getRange(2, 3).getValue() || 0);
+
+    // 切題／揭曉／結束前，先將快取中所有賓客作答一次批次寫入 QuizAnswers 工作表！
+    if (action === 'REVEAL' || action === 'NEXT' || action === 'FINISH') {
+      flushQuizAnswersToSheet_(currentIdx);
+    }
 
     if (action === 'START_QUESTION') {
       currentIdx = Number(payload.questionIndex || currentIdx);
@@ -1064,9 +1223,36 @@ function hostControlQuiz(payload) {
       if (ansSheet.getLastRow() > 1) {
         ansSheet.deleteRows(2, ansSheet.getLastRow() - 1);
       }
+      setSettingValue_('quizPointsAwarded', 'false');
+      // 清除所有題目在 ScriptCache 中的賓客作答暫存
+      const guests = readTableObjects_(SHEETS.GUESTS);
+      for (let qn = 1; qn <= Math.max(questions.length, 15); qn++) {
+        const keys = guests.map(function (g) { return QUIZ_ANS_PREFIX_ + qn + '_' + g.GuestId; });
+        for (let i = 0; i < keys.length; i += 100) {
+          try { cache.removeAll(keys.slice(i, i + 100)); } catch (e) {}
+        }
+      }
     }
 
     sheet.getRange(2, 1, 1, 4).setValues([[nextState, currentIdx, startedAt, new Date().toISOString()]]);
+
+    // 結束公布總榜時，一次批次把快答 20% 積分與「懂新人達人」徽章發放給全場得獎賓客
+    if (nextState === 'FINISHED') {
+      awardQuizBonusPointsBatch_();
+    }
+
+    // 立即更新高速快取 metadata，讓 250 台賓客手機秒速收到最新題目狀態
+    const activeQ = questions.find(function (item) { return Number(item.QuestionIndex) === currentIdx; }) || questions[0] || null;
+    try {
+      cache.put(QUIZ_LIVE_META_KEY_, JSON.stringify({
+        state: nextState,
+        currentIndex: currentIdx,
+        startedAtMs: startedAt,
+        timeLimitSec: activeQ ? Number(activeQ.TimeLimitSec || 20) : 20,
+        correctIndex: activeQ ? Number(activeQ.CorrectIndex || 0) : 0
+      }), 600);
+      cache.remove(QUIZ_PUB_STATUS_KEY_);
+    } catch (e) {}
 
     return {
       ok: true,
@@ -1244,6 +1430,9 @@ function updateWeddingSettings(payload) {
         setSettingValue_(k, String(payload.updates[k]).trim());
       }
     });
+    if (payload.updates && payload.updates.weddingSlides !== undefined) {
+      setSettingValue_('weddingSlides', String(payload.updates.weddingSlides).trim());
+    }
     if (payload.resetCheers) {
       setSettingValue_('groomCheers', '0');
       setSettingValue_('brideCheers', '0');
@@ -1878,3 +2067,54 @@ function withLock_(fn) {
     lock.releaseLock();
   }
 }
+
+// === BEGIN_REAL_0109_DATA ===
+/**
+ * 一鍵匯入 2027/01/09 蘭克斯特 24 桌與 248 位真實賓客名單
+ * （僅更新 Tables、Guests 及場地/日期設定，完整保留既有的禮金、題庫、密碼與雲端相簿！）
+ */
+function importReal0109SeatingData() {
+  return withLock_(function () {
+    const tablesHeaders = ['TableId', 'TableName', 'Zone', 'PosX', 'PosY', 'Seats', 'WelcomeMessage'];
+    const tablesRows = getReal0109TablesRows_();
+    const tSheet = getSheet_(SHEETS.TABLES);
+    tSheet.clearContents();
+    tSheet.getRange(1, 1, 1, tablesHeaders.length).setValues([tablesHeaders]);
+    tSheet.getRange(2, 1, tablesRows.length, tablesHeaders.length).setValues(tablesRows);
+
+    const guestsHeaders = ['GuestId', 'Name', 'PhoneLast3', 'TableId', 'Side', 'Title', 'Avatar', 'CheckedIn', 'CheckInTime', 'Points', 'Badges', 'Note'];
+    const guestsRows = getReal0109GuestsRows_();
+    const gSheet = getSheet_(SHEETS.GUESTS);
+    gSheet.clearContents();
+    gSheet.getRange(1, 1, 1, guestsHeaders.length).setValues([guestsHeaders]);
+    gSheet.getRange(2, 1, guestsRows.length, guestsHeaders.length).setValues(guestsRows);
+
+    setSettingValue_('venueName', "蘭克斯特 Lancaster House（君品 Collection）");
+    setSettingValue_('weddingDate', "2027-01-09");
+    setSettingValue_('anniversaryDate', "2028-01-09");
+
+    return {
+      ok: true,
+      tableCount: tablesRows.length,
+      guestCount: guestsRows.length,
+      message: '已成功匯入蘭克斯特 ' + tablesRows.length + ' 桌座位圖與 ' + guestsRows.length + ' 位賓客名單！'
+    };
+  });
+}
+
+function adminImportReal0109Data(payload) {
+  const auth = verifyRolePassword('admin', payload.password);
+  if (!auth.ok) throw new Error(auth.message);
+  const res = importReal0109SeatingData();
+  res.overview = adminGetOverview(payload.password);
+  return res;
+}
+
+function getReal0109TablesRows_() {
+  return [["T0","主桌","中央前方",50,22,12,"最親愛的雙方家人們，謝謝您們一路以來的栽培、疼愛與祝福，今天有您們在主桌見證琮岱與美雅的幸福，是我們最珍貴的禮物！"],["T1","新郎親友1","左側前排",14,18,10,"親愛的新郎親友們，謝謝您們專程來見證琮岱與美雅的人生大事！請盡情享用美酒佳餚，記得幫男方戰隊衝聲勢喔！"],["T2","新郎親友2","左側中前",14,34,10,"感謝一路看著琮岱長大的至親長輩與親友們，今天大家歡聚一堂，敬祝闔家平安喜樂，等等敬酒見！"],["T3","新郎親友3","左側中排",14,51,10,"親愛的男方家族親友們，謝謝您們遠道而來送上滿滿祝福，快掃描體驗拍貼機跟祝福彈幕，留下最棒的回憶！"],["T5","護國神山1","左側中後",14,68,10,"最強的護國神山神隊友們！今天不用 on-call、不用開會，安心大口吃美食、玩快問快答，幫男方戰隊把聲勢衝到最高！"],["T7","新郎家人","左中前排",27,25,10,"最親愛的新郎家人與摯友們，謝謝您們一直以來的支持與照顧，今天一起熱鬧歡聚，把最棒的笑容留在蘭克斯特！"],["T8","追夢大寶貝1","紅毯左前",40,38,11,"最可愛的追夢大寶貝們！謝謝你們一路相伴與應援，今天我們在紅毯旁搖滾區相見，快用祝福彈幕洗版大螢幕！"],["T9","追夢大寶貝2","左中中後",27,60,10,"追夢大寶貝二軍報到！謝謝你們滿滿的愛與義氣相挺，記得去拍貼機留下最浮誇的合照，並幫女方戰隊狂按集氣！"],["T10","護國神山2","左中後排",27,75,11,"護國神山戰友們齊聚一堂！今天把專案先放一邊，全場尋寶闖關跟快問快答就靠你們奪冠了！"],["T11","護國神山3","左中底排",27,90,10,"護國神山三軍出動！感謝各位平時在職場上的罩著與陪伴，今天盡情吃喝乾杯，祝福大家都能抱走排行榜大獎！"],["T12","追夢大寶貝3","紅毯左後",40,68,11,"追夢大寶貝三軍集結！謝謝你們讓籌備婚禮的每一刻都充滿笑聲，今天大家一起美美拍照、玩翻全場！"],["T13","護國神山4你","紅毯左底",40,84,10,"護國神山就是你！感謝這群最罩的戰友們來喝喜酒，快拿起手機幫張琮岱戰隊衝聲勢，別讓女方親友專美於前！"],["T14","彰師英語系1","紅毯右前",60,38,10,"彰師英語系的寶貝同學們！從青春大學時代一路走到今天，謝謝你們見證美雅披上婚紗，快幫女方戰隊集氣！"],["T15","彰師英語系2","紅毯右後",60,68,11,"彰師英語系全員集合！好久沒這樣熱鬧大聚會了，今天拍貼機、祝福牆、快問快答一個都不能少，等下敬酒乾杯！"],["T16","彰師機電系","紅毯右底",60,84,11,"彰師機電系熱血兄弟們！從大學時期一起熬夜到今天來喝琮岱喜酒，快問快答「最懂新人的朋友」冠軍就看你們了！"],["T17","新娘VVIP","右中前排",73,25,9,"最尊榮的新娘 VVIP 摯愛家人們！謝謝您們從小到大滿滿的疼愛與守護，有您們在身邊祝福是美雅最大的幸福！"],["T18","教育同樂會","右中中後",73,60,11,"最棒的教育同樂會好夥伴們！平常辛苦培育下一代，今天徹底放鬆享受美食與遊戲，記得寫封時光膠囊給一年後的我們喔！"],["T19","童年守護桌1","右中後排",73,75,10,"陪著我們一路長大的童年守護者們！謝謝您們見證每一個成長瞬間，今天請盡情享用午宴，一起分享這份喜悅！"],["T20","童年守護桌2","右中底排",73,90,9,"親愛的童年守護好友與家人們，感謝您們溫暖的陪伴與祝福，快掃描拍張專屬拍貼留念，留下最甜的笑容！"],["T21","新娘VIP1","右側前排",86,18,11,"新娘 VIP 一號貴賓席！謝謝最親愛的家人與長輩們蒞臨祝福，今天請安心享受蘭克斯特的美好午後與佳餚！"],["T22","新娘VIP2","右側中前",86,34,11,"新娘 VIP 二號貴賓席！感謝各位至親好久不見的大團圓，歡迎傳送祝福上大螢幕，讓全場一起感受大家的熱情！"],["T23","新娘VIP3","右側中排",86,51,11,"新娘 VIP 三號貴賓席！謝謝各位親朋好友盛裝出席，祝大家今天吃得開心、玩得盡興，也幫女方親友戰隊加油！"],["T24","新娘親友團","右側中後",86,68,10,"最熱情的新娘親友團！謝謝叔叔阿姨與各位親友一路相挺，今天歡聚蘭克斯特，敬祝大家平安順心、萬事如意！"],["T25","日興宮福德祠","右側後排",86,84,10,"感謝日興宮福德祠的各位長輩與貴賓撥冗蒞臨賜福！有您們的到來讓今天的婚宴倍增光彩，敬祝闔家安康、福星高照！"]];
+}
+
+function getReal0109GuestsRows_() {
+  return [["G001","琮岱","","T0","groom","主桌至親","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G002","琮岱媽","","T0","groom","主桌至親","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G003","琮岱爸","","T0","groom","主桌至親","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G004","琮岱舅舅","","T0","groom","主桌至親","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G005","琮岱大阿姨","","T0","groom","主桌至親","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G006","琮岱阿嬤","","T0","groom","主桌至親","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G007","美雅","","T0","bride","主桌至親","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G008","美雅爸","","T0","bride","主桌至親","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G009","美雅媽","","T0","bride","主桌至親","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G010","美雅大舅舅","","T0","bride","主桌至親","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","私下拿中西式餅"],["G011","美雅阿伯","","T0","bride","主桌至親","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G012","美雅伯母","","T0","bride","主桌至親","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G013","大姨丈","","T1","groom","新郎親友1","shiba|crown|sparkle|bowtie|sky",false,"",0,"","私下拿中西式餅"],["G014","表姊","","T1","groom","新郎親友1","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","私下拿中西式餅"],["G015","紀毓娟1","","T1","groom","新郎親友1","bear|beret|glasses|bowtie|gold",false,"",0,"","私下拿中西式餅"],["G016","紀毓娟2","","T1","groom","新郎親友1","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G017","紀毓娟3","","T1","groom","新郎親友1","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G018","紀毓娟4","","T1","groom","新郎親友1","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G019","陳郁婷","","T1","groom","新郎親友1","shiba|crown|sparkle|bowtie|sky",false,"",0,"","私下拿中西式餅"],["G020","舅媽","","T1","groom","新郎親友1","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G021","二阿姨3","","T1","groom","新郎親友1","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G022","二阿姨4","","T1","groom","新郎親友1","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G023","二阿姨5","","T2","groom","新郎親友2","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G024","二阿姨6","","T2","groom","新郎親友2","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G025","二阿姨7","","T2","groom","新郎親友2","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G026","二阿姨8","","T2","groom","新郎親友2","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G027","二阿姨9","","T2","groom","新郎親友2","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G028","二阿姨10","","T2","groom","新郎親友2","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G029","二阿姨11","","T2","groom","新郎親友2","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G030","二阿姨12","","T2","groom","新郎親友2","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G031","二阿姨13","","T2","groom","新郎親友2","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G032","胡凱翔1","","T3","groom","新郎親友3","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","私下拿中西式餅"],["G033","胡凱翔2","","T3","groom","新郎親友3","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G034","小阿姨1","","T3","groom","新郎親友3","shiba|beret|smile|champagne|sky",false,"",0,"","私下拿中西式餅"],["G035","小阿姨2","","T3","groom","新郎親友3","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G036","二阿姨","","T3","groom","新郎親友3","penguin|crown|glasses|bowtie|sky",false,"",0,"","私下拿中西式餅"],["G037","二姨丈","","T3","groom","新郎親友3","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G038","何文正1","","T3","groom","新郎親友3","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G039","何文正2","","T3","groom","新郎親友3","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G040","林俊逸1","","T3","groom","新郎親友3","shiba|beret|smile|champagne|sky",false,"",0,"","中式餅"],["G041","林俊逸2","","T3","groom","新郎親友3","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G042","羅世辰","","T5","groom","護國神山1","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G043","尤聖源1","","T5","groom","護國神山1","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G044","尤聖源2","","T5","groom","護國神山1","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G045","尤聖源3","","T5","groom","護國神山1","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G046","吳闓任1","","T5","groom","護國神山1","shiba|beret|smile|champagne|sky",false,"",0,"","中式餅"],["G047","吳闓任2","","T5","groom","護國神山1","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G048","辛文傑1","","T5","groom","護國神山1","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G049","辛文傑2","","T5","groom","護國神山1","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G050","辛文傑3","","T5","groom","護國神山1","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G051","辛文傑4","","T5","groom","護國神山1","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G052","廖顯橙1","","T25","bride","日興宮福德祠","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G053","廖顯橙2","","T25","bride","日興宮福德祠","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G054","廖富銘1","","T25","bride","日興宮福德祠","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G055","廖富銘2","","T25","bride","日興宮福德祠","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G056","正煌","","T25","bride","日興宮福德祠","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G057","建利","","T25","bride","日興宮福德祠","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G058","婉儀","","T25","bride","日興宮福德祠","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G059","小英","","T25","bride","日興宮福德祠","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G060","柱","","T25","bride","日興宮福德祠","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G061","如","","T25","bride","日興宮福德祠","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G062","二姑姑","","T7","groom","新郎家人","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G063","二叔叔","","T7","groom","新郎家人","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G064","大姑姑","","T7","groom","新郎家人","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G065","大姑丈","","T7","groom","新郎家人","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G066","姊姊","","T7","groom","新郎家人","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G067","姊夫","","T7","groom","新郎家人","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G068","叡叡","","T7","groom","新郎家人","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G069","柚子","","T7","groom","新郎家人","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G070","琮岱爸朋友1","","T7","groom","新郎家人","shiba|beret|smile|champagne|sky",false,"",0,"","中式餅"],["G071","琮岱爸朋友2","","T7","groom","新郎家人","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G072","黃敏芳","","T8","bride","追夢大寶貝1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G073","邱瀞儀","","T8","bride","追夢大寶貝1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G074","康晋瑋","","T8","bride","追夢大寶貝1","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G075","鄒宜芳1","","T8","bride","追夢大寶貝1","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G076","鄒宜芳2","","T8","bride","追夢大寶貝1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G077","郭乃華","","T8","bride","追夢大寶貝1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G078","林翊","","T8","bride","追夢大寶貝1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G079","劉至塏","","T8","bride","追夢大寶貝1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G080","俞姿廷","","T8","bride","追夢大寶貝1","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G081","簡志宇","","T8","bride","追夢大寶貝1","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G082","莊元瑀","","T8","bride","追夢大寶貝1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G083","詹仁傑1","","T9","bride","追夢大寶貝2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G084","詹仁傑2","","T9","bride","追夢大寶貝2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G085","詹仁傑3","","T9","bride","追夢大寶貝2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G086","詹仁傑4","","T9","bride","追夢大寶貝2","bunny|heartBand|smile|bouquet|peach",false,"",0,"","兒童椅"],["G087","黃顯茜1","","T9","bride","追夢大寶貝2","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G088","黃顯茜2","","T9","bride","追夢大寶貝2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G089","黃顯茜3","","T9","bride","追夢大寶貝2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","兒童椅"],["G090","黃顯茜4","","T9","bride","追夢大寶貝2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","兒童椅"],["G091","蔡松熹1","","T9","bride","追夢大寶貝2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G092","蔡松熹2","","T9","bride","追夢大寶貝2","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G093","朱祐廷1","","T10","groom","護國神山2","bear|beret|glasses|bowtie|gold",false,"",0,"","中式餅"],["G094","朱祐廷2","","T10","groom","護國神山2","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G095","朱祐廷3","","T10","groom","護國神山2","bear|crown|sparkle|bowtie|mint",false,"",0,"","兒童椅"],["G096","孫大澤1","","T10","groom","護國神山2","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G097","孫大澤2","","T10","groom","護國神山2","shiba|crown|sparkle|bowtie|sky",false,"",0,"",""],["G098","唐郡謙","","T10","groom","護國神山2","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G099","張信昌1","","T10","groom","護國神山2","bear|beret|glasses|bowtie|gold",false,"",0,"","中式餅"],["G100","張信昌2","","T10","groom","護國神山2","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G101","張振濠","","T10","groom","護國神山2","bear|crown|sparkle|bowtie|mint",false,"",0,"","中式餅"],["G102","林育樞","","T10","groom","護國神山2","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅、素食"],["G103","黃宇駿","","T10","groom","護國神山2","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G104","賴彥哲1","","T11","groom","護國神山3","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G105","賴彥哲2","","T11","groom","護國神山3","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G106","賴彥哲3","","T11","groom","護國神山3","shiba|beret|smile|champagne|sky",false,"",0,"","兒童椅"],["G107","盧彥齊","","T11","groom","護國神山3","bear|crown|sparkle|bowtie|mint",false,"",0,"","中式餅"],["G108","劉凌瑛","","T11","groom","護國神山3","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G109","陳政新","","T11","groom","護國神山3","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G110","鄒永緯","","T11","groom","護國神山3","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G111","吳毓暐1","","T11","groom","護國神山3","bear|beret|glasses|bowtie|gold",false,"",0,"","中式餅"],["G112","吳毓暐2","","T11","groom","護國神山3","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G113","林奕安","","T11","groom","護國神山3","bear|crown|sparkle|bowtie|mint",false,"",0,"","中式餅"],["G114","陳欣羽1","","T12","bride","追夢大寶貝3","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G115","陳欣羽2","","T12","bride","追夢大寶貝3","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G116","陳欣羽3","","T12","bride","追夢大寶貝3","bunny|heartBand|smile|bouquet|peach",false,"",0,"","兒童椅"],["G117","陳欣羽4","","T12","bride","追夢大寶貝3","fox|crown|sparkle|pearl|rose",false,"",0,"","兒童椅"],["G118","張家豪1","","T12","bride","追夢大寶貝3","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G119","張家豪2","","T12","bride","追夢大寶貝3","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G120","張家豪3","","T12","bride","追夢大寶貝3","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G121","陳煒益","","T12","bride","追夢大寶貝3","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G122","劉展毓","","T12","bride","追夢大寶貝3","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G123","黃莉方","","T12","bride","追夢大寶貝3","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G124","林心怡","","T12","bride","追夢大寶貝3","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G125","孫將逞1","","T13","groom","護國神山4你","bear|crown|sparkle|bowtie|mint",false,"",0,"","中式餅"],["G126","孫將逞2","","T13","groom","護國神山4你","penguin|crown|glasses|bowtie|sky",false,"",0,"",""],["G127","孫將逞3","","T13","groom","護國神山4你","shiba|crown|sparkle|bowtie|sky",false,"",0,"","兒童椅"],["G128","劉郁明","","T13","groom","護國神山4你","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G129","唐威1","","T13","groom","護國神山4你","bear|beret|glasses|bowtie|gold",false,"",0,"","中式餅"],["G130","唐威2","","T13","groom","護國神山4你","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G131","唐威3","","T13","groom","護國神山4你","bear|crown|sparkle|bowtie|mint",false,"",0,"","兒童椅"],["G132","洪英愷","","T13","groom","護國神山4你","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G133","廖家賢1","","T13","groom","護國神山4你","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G134","廖家賢2","","T13","groom","護國神山4你","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"",""],["G135","陳沛瑄","","T14","bride","彰師英語系1","fox|crown|sparkle|pearl|rose",false,"",0,"","私下拿中西式餅"],["G136","張家慈","","T14","bride","彰師英語系1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","私下拿中西式餅"],["G137","阿詹(張家慈男友)","","T14","bride","彰師英語系1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G138","蔡思齊","","T14","bride","彰師英語系1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G139","黃資容","","T14","bride","彰師英語系1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G140","陳韋汝","","T14","bride","彰師英語系1","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G141","曾景愉","","T14","bride","彰師英語系1","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G142","邱孟竹","","T14","bride","彰師英語系1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G143","李璨萌","","T14","bride","彰師英語系1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G144","姚宇謙","","T14","bride","彰師英語系1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G145","呂采凌","","T15","bride","彰師英語系2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G146","歐鵬(呂采凌男友)","","T15","bride","彰師英語系2","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G147","呂家儀","","T15","bride","彰師英語系2","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G148","林育璇Tess","","T15","bride","彰師英語系2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G149","傅筱懿","","T15","bride","彰師英語系2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G150","呂育瑩","","T15","bride","彰師英語系2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G151","邵子芹","","T15","bride","彰師英語系2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G152","施伊","","T15","bride","彰師英語系2","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G153","張愷容","","T15","bride","彰師英語系2","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G154","楊紫婷","","T15","bride","彰師英語系2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G155","陳怡臻","","T15","bride","彰師英語系2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G156","張益睿","","T16","groom","彰師機電系","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G157","楊傑丞","","T16","groom","彰師機電系","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G158","謝元融","","T16","groom","彰師機電系","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G159","丁銘建1","","T16","groom","彰師機電系","bear|beret|glasses|bowtie|gold",false,"",0,"","中式餅"],["G160","丁銘建2","","T16","groom","彰師機電系","shiba|beret|smile|champagne|sky",false,"",0,"",""],["G161","丁銘建3","","T16","groom","彰師機電系","bear|crown|sparkle|bowtie|mint",false,"",0,"",""],["G162","洪進丁","","T16","groom","彰師機電系","penguin|crown|glasses|bowtie|sky",false,"",0,"","中式餅"],["G163","郭再欽","","T16","groom","彰師機電系","shiba|crown|sparkle|bowtie|sky",false,"",0,"","中式餅"],["G164","余俊樂1","","T16","groom","彰師機電系","penguin|partyHat|sunglasses|champagne|mint",false,"",0,"","中式餅"],["G165","余俊樂2","","T16","groom","彰師機電系","bear|beret|glasses|bowtie|gold",false,"",0,"",""],["G166","林柏軒","","T16","groom","彰師機電系","shiba|beret|smile|champagne|sky",false,"",0,"","私下拿中西式餅"],["G167","大姑姑","","T17","bride","新娘VVIP","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G168","文郁哥哥","","T17","bride","新娘VVIP","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G169","文郁哥哥2","","T17","bride","新娘VVIP","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G170","文郁哥哥3","","T17","bride","新娘VVIP","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G171","碧霜1","","T17","bride","新娘VVIP","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G172","碧霜2","","T17","bride","新娘VVIP","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G173","碧霜3","","T17","bride","新娘VVIP","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G174","碧霜4","","T17","bride","新娘VVIP","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G175","碧霜5","","T17","bride","新娘VVIP","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G176","閻立恩","","T18","bride","教育同樂會","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G177","江柏穎1","","T18","bride","教育同樂會","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G178","江柏穎2","","T18","bride","教育同樂會","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G179","林冠妤","","T18","bride","教育同樂會","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G180","林宜臻","","T18","bride","教育同樂會","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G181","陳佳慧","","T18","bride","教育同樂會","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G182","李宛庭","","T18","bride","教育同樂會","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅、素食"],["G183","蘇鈺琪1","","T18","bride","教育同樂會","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G184","蘇鈺琪2","","T18","bride","教育同樂會","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G185","劉佳柔","","T18","bride","教育同樂會","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G186","賴姿廷","","T18","bride","教育同樂會","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G187","徐蕙雯","","T19","bride","童年守護桌1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G188","姚雅芳","","T19","bride","童年守護桌1","bunny|heartBand|smile|bouquet|peach",false,"",0,"","西式喜餅"],["G189","曾怡芳1","","T19","bride","童年守護桌1","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G190","曾怡芳2","","T19","bride","童年守護桌1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G191","曾怡芳3","","T19","bride","童年守護桌1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G192","鍾承翰","","T19","bride","童年守護桌1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G193","小舅舅1","","T19","bride","童年守護桌1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","私下拿中西式餅"],["G194","小舅舅2","","T19","bride","童年守護桌1","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G195","小舅舅3","","T19","bride","童年守護桌1","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G196","小舅舅4","","T19","bride","童年守護桌1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G197","陳寶英1","","T20","bride","童年守護桌2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅、素食"],["G198","陳寶英2","","T20","bride","童年守護桌2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G199","陳寶英3","","T20","bride","童年守護桌2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G200","陳寶英4","","T20","bride","童年守護桌2","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G201","曾郁純1","","T20","bride","童年守護桌2","fox|crown|sparkle|pearl|rose",false,"",0,"","西式喜餅"],["G202","曾郁純2","","T20","bride","童年守護桌2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G203","曾郁純3","","T20","bride","童年守護桌2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G204","陳怡華1","","T20","bride","童年守護桌2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","西式喜餅"],["G205","陳怡華2","","T20","bride","童年守護桌2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G206","婉如1","","T21","bride","新娘VIP1","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G207","婉如2","","T21","bride","新娘VIP1","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G208","婉如3","","T21","bride","新娘VIP1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G209","婉如4","","T21","bride","新娘VIP1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G210","二姑姑","","T21","bride","新娘VIP1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G211","二姑丈","","T21","bride","新娘VIP1","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G212","逸恬1","","T21","bride","新娘VIP1","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G213","逸恬2","","T21","bride","新娘VIP1","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G214","嘟嘟1","","T21","bride","新娘VIP1","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G215","嘟嘟2","","T21","bride","新娘VIP1","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G216","嘟嘟3","","T21","bride","新娘VIP1","fox|flowerCrown|smile|bouquet|gold",false,"",0,"","兒童椅"],["G217","妞妞1","","T22","bride","新娘VIP2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G218","妞妞2","","T22","bride","新娘VIP2","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G219","妞妞3","","T22","bride","新娘VIP2","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G220","老郭1","","T22","bride","新娘VIP2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G221","老郭2","","T22","bride","新娘VIP2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G222","小姑姑1","","T22","bride","新娘VIP2","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G223","小姑姑2","","T22","bride","新娘VIP2","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G224","小姑姑3","","T22","bride","新娘VIP2","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G225","小姑姑4","","T22","bride","新娘VIP2","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G226","小姑姑5","","T22","bride","新娘VIP2","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G227","小姑姑6","","T22","bride","新娘VIP2","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"","兒童椅"],["G228","小慧姐姐1","","T23","bride","新娘VIP3","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G229","小慧姐姐2","","T23","bride","新娘VIP3","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G230","小慧姐姐3","","T23","bride","新娘VIP3","bunny|heartBand|smile|bouquet|peach",false,"",0,"","兒童椅"],["G231","大伯母","","T23","bride","新娘VIP3","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G232","凡懿","","T23","bride","新娘VIP3","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G233","明姝","","T23","bride","新娘VIP3","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G234","禹鈞","","T23","bride","新娘VIP3","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G235","黃揚程","","T23","bride","新娘VIP3","cat|flowerCrown|hearts|pearl|rose",false,"",0,"","西式喜餅"],["G236","弟弟","","T23","bride","新娘VIP3","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G237","育雞","","T23","bride","新娘VIP3","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G238","U楨","","T23","bride","新娘VIP3","cat|heartBand|sparkle|bouquet|peach",false,"",0,"","西式喜餅"],["G239","阿興叔叔1","","T24","bride","新娘親友團","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G240","阿興叔叔2","","T24","bride","新娘親友團","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G241","阿庸阿伯1","","T24","bride","新娘親友團","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G242","阿庸阿伯2","","T24","bride","新娘親友團","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""],["G243","阿達叔公1","","T24","bride","新娘親友團","fox|crown|sparkle|pearl|rose",false,"",0,"",""],["G244","小黑阿伯1","","T24","bride","新娘親友團","cat|heartBand|sparkle|bouquet|peach",false,"",0,"",""],["G245","小黑阿伯2","","T24","bride","新娘親友團","bunny|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G246","謝董1","","T24","bride","新娘親友團","fox|flowerCrown|smile|bouquet|gold",false,"",0,"",""],["G247","謝董2","","T24","bride","新娘親友團","cat|flowerCrown|hearts|pearl|rose",false,"",0,"",""],["G248","廖述湖","","T24","bride","新娘親友團","bunny|heartBand|smile|bouquet|peach",false,"",0,"",""]];
+}
+// === END_REAL_0109_DATA ===
