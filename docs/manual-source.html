@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>張琮岱 ♥ 廖美雅 婚禮互動網頁與報到系統・完整操作說明書</title>
+<style>
+  @font-face {
+    font-family: 'Rounded Mgen+';
+    src: url('../fonts/rounded-mgenplus-1c-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Rounded Mgen+';
+    src: url('../fonts/rounded-mgenplus-1c-bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+  }
+
+  :root {
+    --bg-ivory: #FAF7F9;
+    --rose-main: #C993A0;
+    --rose-deep: #9F6574;
+    --rose-light: #E8C9D1;
+    --rose-pale: #F9EFF2;
+    --blue-main: #89A7C2;
+    --blue-deep: #587896;
+    --blue-light: #C6D9EA;
+    --blue-pale: #EEF5FA;
+    --gold-main: #C7AB89;
+    --gold-deep: #8C704E;
+    --gold-pale: #FAF4EC;
+    --sage-main: #6B9485;
+    --sage-pale: #EDF6F2;
+    --danger-deep: #B54B5D;
+    --danger-pale: #FDF0F2;
+    --ink: #3E3740;
+    --ink-2: #655C69;
+    --ink-muted: #8E8492;
+    --border: #E5D8DF;
+  }
+
+  @page {
+    size: A4;
+    margin: 16.5mm 13.5mm 16.5mm 13.5mm;
+    @top-left {
+      content: "張琮岱 ♥ 廖美雅・婚禮互動網頁與報到系統 操作說明書";
+      font-family: 'Rounded Mgen+', 'Noto Sans CJK TC', sans-serif;
+      font-size: 8.5pt;
+      color: #8E8492;
+      border-bottom: 0.75pt solid #E5D8DF;
+      padding-bottom: 4pt;
+      margin-bottom: 6pt;
+    }
+    @top-right {
+      content: "Wedding Guidebook";
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      font-size: 8.5pt;
+      color: #9F6574;
+      border-bottom: 0.75pt solid #E5D8DF;
+      padding-bottom: 4pt;
+      margin-bottom: 6pt;
+    }
+    @bottom-left {
+      content: "GitHub Pages + Google Apps Script + Google Sheets";
+      font-family: 'Rounded Mgen+', sans-serif;
+      font-size: 8pt;
+      color: #9E94A0;
+    }
+    @bottom-right {
+      content: "第 " counter(page) " 頁 ／ 共 " counter(pages) " 頁";
+      font-family: 'Rounded Mgen+', sans-serif;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #587896;
+    }
+  }
+
+  @page :first {
+    margin: 0;
+    @top-left { content: none; border: none; }
+    @top-right { content: none; border: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Rounded Mgen+', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.56;
+    color: var(--ink);
+    background: #FFFFFF;
+  }
+
+  /* ==================== COVER PAGE ==================== */
+  .cover-page {
+    width: 210mm;
+    height: 297mm;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(155deg, #FCF8FA 0%, #F5E7EC 44%, #EAF2F8 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 19mm 18mm 18mm 18mm;
+    page-break-after: always;
+  }
+
+  .cover-frame {
+    position: absolute;
+    inset: 9mm;
+    border: 1.5pt solid rgba(201, 147, 160, 0.45);
+    border-radius: 16pt;
+    pointer-events: none;
+  }
+  .cover-frame-inner {
+    position: absolute;
+    inset: 11.5mm;
+    border: 0.75pt dashed rgba(137, 167, 194, 0.55);
+    border-radius: 13pt;
+    pointer-events: none;
+  }
+  .cover-floral {
+    position: absolute;
+    width: 48mm;
+    height: 48mm;
+    opacity: 0.88;
+    pointer-events: none;
+  }
+  .cover-floral.tl { top: 6mm; left: 6mm; }
+  .cover-floral.tr { top: 6mm; right: 6mm; transform: scaleX(-1); }
+  .cover-floral.bl { bottom: 5mm; left: 5mm; width: 38mm; height: 38mm; transform: scaleY(-1); }
+  .cover-floral.br { bottom: 5mm; right: 5mm; width: 38mm; height: 38mm; transform: scale(-1, -1); }
+
+  .cover-top {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding-top: 8mm;
+  }
+  .cover-seal {
+    width: 26mm;
+    height: 26mm;
+    margin: 0 auto 6mm;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose-main), var(--blue-main));
+    color: #FFFDFD;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18pt;
+    font-weight: 700;
+    box-shadow: 0 6pt 18pt rgba(140, 118, 142, 0.28);
+    border: 2.5pt solid #FFFFFF;
+  }
+  .cover-kicker {
+    font-family: 'Georgia', serif;
+    font-style: italic;
+    font-size: 13pt;
+    color: var(--blue-deep);
+    letter-spacing: 1.5pt;
+    margin-bottom: 4mm;
+  }
+  .cover-couple {
+    font-size: 26pt;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 2pt;
+    margin: 0 0 3mm;
+  }
+  .cover-title {
+    font-size: 21pt;
+    font-weight: 700;
+    color: var(--rose-deep);
+    margin: 0 0 4mm;
+  }
+  .cover-subtitle {
+    display: inline-block;
+    padding: 5pt 16pt;
+    border-radius: 999pt;
+    background: rgba(255,255,255,0.85);
+    border: 1pt solid var(--border);
+    color: var(--ink-2);
+    font-size: 10.5pt;
+    font-weight: 700;
+  }
+
+  .cover-toc-box {
+    position: relative;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1.2pt solid var(--border);
+    border-radius: 14pt;
+    padding: 7mm 8mm;
+    margin: 6mm 0;
+  }
+  .cover-toc-title {
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: var(--blue-deep);
+    margin: 0 0 4mm;
+    padding-bottom: 3mm;
+    border-bottom: 1pt dashed var(--border);
+  }
+  .cover-toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm 6mm;
+  }
+  .cover-toc-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 3mm;
+    font-size: 9.2pt;
+  }
+  .cover-toc-num {
+    flex-shrink: 0;
+    width: 19pt;
+    height: 19pt;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose-pale), var(--blue-pale));
+    border: 1pt solid var(--rose-light);
+    color: var(--rose-deep);
+    font-weight: 700;
+    font-size: 8.5pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1pt;
+  }
+  .cover-toc-item strong {
+    display: block;
+    color: var(--ink);
+    font-size: 9.6pt;
+  }
+  .cover-toc-item span {
+    color: var(--ink-2);
+    font-size: 8.3pt;
+    line-height: 1.4;
+  }
+
+  .cover-quick-card {
+    position: relative;
+    z-index: 2;
+    background: linear-gradient(135deg, rgba(249,239,242,0.95), rgba(238,245,250,0.95));
+    border: 1.2pt solid var(--rose-light);
+    border-radius: 12pt;
+    padding: 5.5mm 7mm;
+  }
+  .cover-quick-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 4mm;
+    font-size: 8.8pt;
+  }
+  .cover-url {
+    font-family: 'Courier New', monospace;
+    font-size: 8.3pt;
+    color: var(--blue-deep);
+    font-weight: 700;
+    word-break: break-all;
+  }
+  .cover-footer-note {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-size: 8.5pt;
+    color: var(--ink-muted);
+    padding-bottom: 2mm;
+  }
+
+  /* ==================== CONTENT TYPOGRAPHY ==================== */
+  .page-break { page-break-before: always; }
+
+  .chapter-banner {
+    background: linear-gradient(135deg, var(--rose-pale) 0%, #F8F4F7 50%, var(--blue-pale) 100%);
+    border: 1.2pt solid var(--border);
+    border-left: 5pt solid var(--rose-main);
+    border-radius: 10pt;
+    padding: 10pt 14pt;
+    margin: 0 0 12pt 0;
+    break-after: avoid;
+  }
+  .chapter-banner.blue-accent {
+    border-left-color: var(--blue-main);
+  }
+  .chapter-banner.gold-accent {
+    background: linear-gradient(135deg, #FDF6EE 0%, #F9EFF2 55%, #EEF5FA 100%);
+    border-left-color: var(--rose-deep);
+    border-color: var(--rose-light);
+  }
+  .chapter-kicker {
+    font-size: 8.2pt;
+    font-weight: 700;
+    color: var(--blue-deep);
+    letter-spacing: 0.8pt;
+    text-transform: uppercase;
+  }
+  .chapter-title {
+    margin: 2pt 0 2pt;
+    font-size: 16pt;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .chapter-desc {
+    margin: 0;
+    font-size: 9pt;
+    color: var(--ink-2);
+  }
+
+  h2 {
+    font-size: 12.2pt;
+    font-weight: 700;
+    color: var(--rose-deep);
+    margin: 13pt 0 6pt;
+    padding-bottom: 3pt;
+    border-bottom: 1.2pt solid var(--rose-pale);
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 10.4pt;
+    font-weight: 700;
+    color: var(--blue-deep);
+    margin: 9pt 0 4pt;
+    break-after: avoid;
+  }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+
+  code {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 8.6pt;
+    background: #F4EFF3;
+    color: var(--rose-deep);
+    padding: 1pt 4pt;
+    border-radius: 3.5pt;
+    border: 0.5pt solid #E6D8DF;
+  }
+
+  /* ==================== BOXES & CARDS ==================== */
+  .card {
+    background: #FFFFFF;
+    border: 1pt solid var(--border);
+    border-radius: 9pt;
+    padding: 7.5pt 10pt;
+    margin-bottom: 7pt;
+    break-inside: avoid;
+  }
+  .card-soft {
+    background: var(--bg-ivory);
+    border: 1pt solid var(--border);
+    border-radius: 9pt;
+    padding: 7pt 10pt;
+    margin-bottom: 7pt;
+    break-inside: avoid;
+  }
+  .callout {
+    border-radius: 8pt;
+    padding: 7pt 10pt;
+    margin: 5.5pt 0 7.5pt;
+    font-size: 8.9pt;
+    break-inside: avoid;
+  }
+  .callout-tip {
+    background: var(--blue-pale);
+    border: 1pt solid var(--blue-light);
+    border-left: 4pt solid var(--blue-main);
+  }
+  .callout-warm {
+    background: var(--rose-pale);
+    border: 1pt solid var(--rose-light);
+    border-left: 4pt solid var(--rose-main);
+  }
+  .callout-danger {
+    background: var(--danger-pale);
+    border: 1.2pt solid #E8AEB8;
+    border-left: 5pt solid var(--danger-deep);
+  }
+  .callout-sage {
+    background: var(--sage-pale);
+    border: 1pt solid #BFD9CF;
+    border-left: 4pt solid var(--sage-main);
+  }
+  .callout-title {
+    font-weight: 700;
+    margin-bottom: 2.5pt;
+    color: var(--ink);
+    font-size: 9.5pt;
+  }
+  .callout-danger .callout-title { color: var(--danger-deep); font-size: 10pt; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7pt;
+    margin-bottom: 6.5pt;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6.5pt;
+    margin-bottom: 6.5pt;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6pt;
+    margin-bottom: 7pt;
+  }
+
+  /* ==================== TABLES ==================== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 5pt 0 8pt;
+    font-size: 8.4pt;
+    border-radius: 7pt;
+    overflow: hidden;
+    border: 1pt solid var(--border);
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    background: linear-gradient(90deg, #F6E9EE, #EBF3F9);
+    color: var(--ink);
+    font-weight: 700;
+    text-align: left;
+    padding: 5pt 6.5pt;
+    border-bottom: 1.2pt solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 4.5pt 6.5pt;
+    border-bottom: 0.6pt solid #EFE5EA;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #FCFAFB; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ==================== BADGES & PILLS ==================== */
+  .pill {
+    display: inline-block;
+    padding: 1.5pt 6pt;
+    border-radius: 999pt;
+    font-size: 7.6pt;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .pill-rose { background: var(--rose-pale); color: var(--rose-deep); border: 0.6pt solid var(--rose-light); }
+  .pill-blue { background: var(--blue-pale); color: var(--blue-deep); border: 0.6pt solid var(--blue-light); }
+  .pill-sage { background: var(--sage-pale); color: var(--sage-main); border: 0.6pt solid #BFD9CF; }
+  .pill-gold { background: var(--gold-pale); color: var(--gold-deep); border: 0.6pt solid #E5D4BE; }
+  .pill-danger { background: var(--danger-pale); color: var(--danger-deep); border: 0.6pt solid #E8AEB8; }
+
+  /* ==================== STEP LIST ==================== */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5pt;
+    margin-bottom: 7pt;
+  }
+  .step-item {
+    display: flex;
+    gap: 7pt;
+    align-items: flex-start;
+    background: #FFFFFF;
+    border: 1pt solid var(--border);
+    border-radius: 8pt;
+    padding: 6pt 8.5pt;
+    break-inside: avoid;
+  }
+  .step-badge {
+    flex-shrink: 0;
+    width: 19pt;
+    height: 19pt;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose-main), var(--blue-main));
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 8.6pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1pt;
+  }
+  .step-body { flex: 1; font-size: 8.8pt; }
+  .step-body strong.step-head { display: block; font-size: 9.4pt; color: var(--ink); margin-bottom: 1pt; }
+
+  /* ==================== UI MOCKUP FOR QUIZ MODAL ==================== */
+  .ui-mock {
+    background: #FFFFFF;
+    border: 1.5pt solid #D4C5CE;
+    border-radius: 10pt;
+    padding: 8pt 10pt;
+    box-shadow: 0 3pt 10pt rgba(120, 106, 128, 0.12);
+    margin: 5.5pt 0 7pt;
+    break-inside: avoid;
+  }
+  .ui-mock-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 4pt;
+    margin-bottom: 5.5pt;
+    border-bottom: 1pt dashed var(--border);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 9.8pt;
+  }
+  .mock-field {
+    margin-bottom: 4.5pt;
+  }
+  .mock-label {
+    font-size: 7.7pt;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin-bottom: 1.5pt;
+  }
+  .mock-input {
+    border: 1pt solid #D4C5CE;
+    border-radius: 5.5pt;
+    padding: 3.5pt 6.5pt;
+    font-size: 8.3pt;
+    background: #FFFDFE;
+    color: var(--ink);
+  }
+  .mock-select-highlight {
+    border: 1.8pt solid var(--rose-deep);
+    background: var(--rose-pale);
+    border-radius: 5.5pt;
+    padding: 3.5pt 6.5pt;
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: var(--rose-deep);
+    display: flex;
+    justify-content: space-between;
+  }
+  .mock-btn {
+    display: inline-block;
+    padding: 4pt 11pt;
+    border-radius: 999pt;
+    background: linear-gradient(135deg, #CE97A5, #8CA9C4);
+    color: #FFF;
+    font-weight: 700;
+    font-size: 8.4pt;
+  }
+
+  /* ==================== INDEX MAPPING HERO CARDS ==================== */
+  .index-card {
+    text-align: center;
+    border-radius: 9pt;
+    padding: 8pt 6pt;
+    border: 1.4pt solid var(--border);
+    background: #FFFFFF;
+    break-inside: avoid;
+  }
+  .index-card.c0 { border-color: #D59DA9; background: #FDF5F7; }
+  .index-card.c1 { border-color: #9EBBD5; background: #F4F9FD; }
+  .index-card.c2 { border-color: #9DC1B3; background: #F2FAF6; }
+  .index-card.c3 { border-color: #D6BE9E; background: #FCF8F2; }
+  .index-num {
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .index-arrow { font-size: 10pt; color: var(--ink-muted); margin: 2pt 0; }
+  .index-opt {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: var(--rose-deep);
+  }
+  .index-col { font-size: 7.8pt; color: var(--ink-2); margin-top: 2pt; }
+
+  /* ==================== REMOTE CONTROL FLOW ==================== */
+  .flow-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6pt;
+    margin: 6pt 0 9pt;
+    break-inside: avoid;
+  }
+  .flow-box {
+    border: 1pt solid var(--border);
+    border-radius: 8pt;
+    padding: 7pt 6pt;
+    text-align: center;
+    background: #FFFFFF;
+  }
+  .flow-btn-pill {
+    display: inline-block;
+    padding: 3pt 7pt;
+    border-radius: 999pt;
+    color: #FFF;
+    font-size: 7.8pt;
+    font-weight: 700;
+    margin-bottom: 4pt;
+  }
+  .flow-box p { font-size: 8pt; color: var(--ink-2); margin: 0; line-height: 1.45; }
+
+  /* ==================== ARCHITECTURE DIAGRAM ==================== */
+  .arch-box {
+    background: linear-gradient(135deg, #FCF8FA, #F2F7FB);
+    border: 1pt solid var(--border);
+    border-radius: 10pt;
+    padding: 9pt;
+    margin-bottom: 9pt;
+    break-inside: avoid;
+  }
+  .arch-row {
+    display: grid;
+    grid-template-columns: 1fr 22pt 1fr 22pt 1fr;
+    align-items: center;
+    gap: 4pt;
+  }
+  .arch-node {
+    background: #FFFFFF;
+    border: 1.2pt solid var(--border);
+    border-radius: 8pt;
+    padding: 7pt 8pt;
+    text-align: center;
+  }
+  .arch-node strong { display: block; font-size: 9.4pt; color: var(--ink); margin-bottom: 2pt; }
+  .arch-node span { font-size: 8pt; color: var(--ink-2); line-height: 1.4; display: block; }
+  .arch-arrow { text-align: center; font-size: 13pt; font-weight: 700; color: var(--rose-main); }
+
+  /* ==================== CHECKLIST ==================== */
+  .checklist {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+  }
+  .checklist li {
+    position: relative;
+    padding-left: 16pt;
+    margin-bottom: 4pt;
+    font-size: 9pt;
+  }
+  .checklist li::before {
+    content: "☐";
+    position: absolute;
+    left: 0;
+    top: -0.5pt;
+    color: var(--rose-deep);
+    font-weight: 700;
+    font-size: 10.5pt;
+  }
+
+  .small-url {
+    font-family: 'Courier New', monospace;
+    font-size: 7.7pt;
+    color: var(--blue-deep);
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<!-- ====================================================================== -->
+<!-- 封面頁 -->
+<!-- ====================================================================== -->
+<section class="cover-page">
+  <div class="cover-frame"></div>
+  <div class="cover-frame-inner"></div>
+
+  <!-- 手繪莫蘭迪粉藍花卉裝飾角 -->
+  <svg class="cover-floral tl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 108 C18 70, 44 40, 96 22" stroke="#89A7C2" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 3"/>
+    <ellipse cx="44" cy="64" rx="14" ry="7" transform="rotate(-32 44 64)" fill="#BFD4E6" opacity="0.82"/>
+    <ellipse cx="68" cy="40" rx="12" ry="6" transform="rotate(-18 68 40)" fill="#C6DCD3" opacity="0.82"/>
+    <ellipse cx="28" cy="84" rx="11" ry="5.5" transform="rotate(-50 28 84)" fill="#BFD4E6" opacity="0.72"/>
+    <g transform="translate(36 36)">
+      <circle cx="0" cy="-9" r="8" fill="#E4BEC7"/><circle cx="9" cy="-2" r="8" fill="#D5A6B2"/>
+      <circle cx="5" cy="8" r="8" fill="#E4BEC7"/><circle cx="-6" cy="8" r="8" fill="#D5A6B2"/>
+      <circle cx="-9" cy="-2" r="8" fill="#E4BEC7"/><circle cx="0" cy="0" r="5" fill="#F2DEC6"/>
+    </g>
+    <g transform="translate(76 22) scale(0.7)">
+      <circle cx="0" cy="-8" r="7" fill="#C4D7E8"/><circle cx="8" cy="0" r="7" fill="#9EB9D2"/>
+      <circle cx="0" cy="8" r="7" fill="#C4D7E8"/><circle cx="-8" cy="0" r="7" fill="#9EB9D2"/>
+      <circle cx="0" cy="0" r="4.5" fill="#F5E5D0"/>
+    </g>
+  </svg>
+  <svg class="cover-floral tr" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 108 C18 70, 44 40, 96 22" stroke="#89A7C2" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 3"/>
+    <ellipse cx="44" cy="64" rx="14" ry="7" transform="rotate(-32 44 64)" fill="#BFD4E6" opacity="0.82"/>
+    <ellipse cx="68" cy="40" rx="12" ry="6" transform="rotate(-18 68 40)" fill="#C6DCD3" opacity="0.82"/>
+    <g transform="translate(36 36)">
+      <circle cx="0" cy="-9" r="8" fill="#E4BEC7"/><circle cx="9" cy="-2" r="8" fill="#D5A6B2"/>
+      <circle cx="5" cy="8" r="8" fill="#E4BEC7"/><circle cx="-6" cy="8" r="8" fill="#D5A6B2"/>
+      <circle cx="-9" cy="-2" r="8" fill="#E4BEC7"/><circle cx="0" cy="0" r="5" fill="#F2DEC6"/>
+    </g>
+  </svg>
+  <svg class="cover-floral bl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 108 C18 70, 44 40, 96 22" stroke="#C993A0" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 3"/>
+    <ellipse cx="44" cy="64" rx="13" ry="6.5" transform="rotate(-32 44 64)" fill="#E4BEC7" opacity="0.72"/>
+    <g transform="translate(36 36) scale(0.82)">
+      <circle cx="0" cy="-9" r="8" fill="#C4D7E8"/><circle cx="9" cy="-2" r="8" fill="#9EB9D2"/>
+      <circle cx="5" cy="8" r="8" fill="#C4D7E8"/><circle cx="-6" cy="8" r="8" fill="#9EB9D2"/>
+      <circle cx="-9" cy="-2" r="8" fill="#C4D7E8"/><circle cx="0" cy="0" r="5" fill="#F2DEC6"/>
+    </g>
+  </svg>
+  <svg class="cover-floral br" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 108 C18 70, 44 40, 96 22" stroke="#C993A0" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 3"/>
+    <ellipse cx="44" cy="64" rx="13" ry="6.5" transform="rotate(-32 44 64)" fill="#E4BEC7" opacity="0.72"/>
+    <g transform="translate(36 36) scale(0.82)">
+      <circle cx="0" cy="-9" r="8" fill="#C4D7E8"/><circle cx="9" cy="-2" r="8" fill="#9EB9D2"/>
+      <circle cx="5" cy="8" r="8" fill="#C4D7E8"/><circle cx="-6" cy="8" r="8" fill="#9EB9D2"/>
+      <circle cx="-9" cy="-2" r="8" fill="#C4D7E8"/><circle cx="0" cy="0" r="5" fill="#F2DEC6"/>
+    </g>
+  </svg>
+
+  <div class="cover-top">
+    <div class="cover-seal">岱♥雅</div>
+    <div class="cover-kicker">Wedding Interactive Web &amp; Check-In Guidebook</div>
+    <h1 class="cover-couple">張琮岱 ♥ 廖美雅</h1>
+    <div class="cover-title">婚禮互動網頁與報到系統・完整操作說明書</div>
+    <div class="cover-subtitle">各獨立分頁詳解・後台管理教學・快問快答答案設定完全攻略・婚禮實戰手冊</div>
+  </div>
+
+  <div class="cover-toc-box">
+    <div class="cover-toc-title">📖 本說明書完整目錄（專為新人與婚禮工作人員編寫）</div>
+    <div class="cover-toc-grid">
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">01</div>
+        <div>
+          <strong>系統架構與 13 個獨立專頁地圖</strong>
+          <span>一次看懂五大角色專頁＋八大後台獨立控台網址與權限分工</span>
+        </div>
+      </div>
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">02</div>
+        <div>
+          <strong>上線必做：Google Sheets ＋ GAS 部署</strong>
+          <span>零程式基礎 5 步驟建好資料庫、雲端相簿與一週年自動寄信</span>
+        </div>
+      </div>
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">03</div>
+        <div>
+          <strong>現場四大角色獨立專頁操作詳解</strong>
+          <span>賓客互動報到、收禮桌防呆登錄、新娘安心儀表板、紅毯大螢幕</span>
+        </div>
+      </div>
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">★4</div>
+        <div>
+          <strong>重點專章：快問快答題目與答案設定</strong>
+          <span>網頁後台設定法、試算表 0/1/2/3 答案對應詳解、現場主持 SOP</span>
+        </div>
+      </div>
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">05</div>
+        <div>
+          <strong>管理後台其餘七大獨立控台教學</strong>
+          <span>名單批量匯入、禮金對帳匯出、座位座標圖、任務密語與祝福審核</span>
+        </div>
+      </div>
+      <div class="cover-toc-item">
+        <div class="cover-toc-num">06</div>
+        <div>
+          <strong>試算表欄位速查、檢核清單與 FAQ</strong>
+          <span>12 張工作表說明、婚前彩排到婚後對帳 Checklist 與疑難排解</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-quick-card">
+    <div style="font-weight:700;color:var(--rose-deep);margin-bottom:4pt;font-size:9.8pt;">📌 常用書籤與預設密碼速查卡（建議交給總招待保存）</div>
+    <div class="cover-quick-row">
+      <div>
+        <div><strong>💒 工作人員控台總入口（建議加入書籤）：</strong></div>
+        <div class="cover-url">https://chiatsz.github.io/mia-wedding-interactive-web/portal.html</div>
+        <div style="margin-top:4pt;"><strong>🎀 賓客報到頁（印在迎賓立牌 QR Code）：</strong></div>
+        <div class="cover-url">https://chiatsz.github.io/mia-wedding-interactive-web/index.html</div>
+      </div>
+      <div style="background:#FFFFFF;border-radius:8pt;padding:6pt 8pt;border:0.8pt solid var(--border);">
+        <div style="font-weight:700;color:var(--blue-deep);margin-bottom:3pt;">🔐 系統預設三組密碼（可於後台修改）</div>
+        <div>🧧 收禮桌專頁：<code>8888</code></div>
+        <div>👰 新娘安心儀表板：<code>5201314</code></div>
+        <div>🛠️ 全系列管理後台：<code>admin2026</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer-note">
+    專屬客製・莫蘭迪淺粉 × 淺藍婚禮主題・完全免費無伺服器架構（GitHub Pages + GAS + Google Sheets）
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 第 1 章：系統架構與 13 個獨立專頁地圖 -->
+<!-- ====================================================================== -->
+<div class="chapter-banner">
+  <div class="chapter-kicker">Chapter 01 ・ System Overview &amp; URL Map</div>
+  <h1 class="chapter-title">系統架構總覽與全部獨立分頁地圖</h1>
+  <p class="chapter-desc">本系統已將每個角色與後台控台拆分為「獨立網址與獨立頁面」，賓客掃碼絕不會誤觸後台，工作人員也能依分工各自操作。</p>
+</div>
+
+<h2>1.1 三分鐘看懂系統如何運作</h2>
+<div class="arch-box">
+  <div class="arch-row">
+    <div class="arch-node">
+      <strong>📱 GitHub Pages 前端網頁</strong>
+      <span>負責所有精美畫面：賓客手機頁、收禮桌平板、新娘儀表板、大螢幕投影與管理後台（共 13 個獨立頁面）</span>
+    </div>
+    <div class="arch-arrow">⇄</div>
+    <div class="arch-node">
+      <strong>⚡ Google Apps Script (GAS)</strong>
+      <span>隱形的雲端橋樑 API，處理多人同時報到／搶答／收禮的併發鎖定，並排程一週年自動寄信</span>
+    </div>
+    <div class="arch-arrow">⇄</div>
+    <div class="arch-node">
+      <strong>📊 Google Sheets &amp; Drive</strong>
+      <span>12 張雲端試算表即時儲存賓客、禮金、祝福與題庫；拍貼照片自動存進 Google Drive 共享資料夾</span>
+    </div>
+  </div>
+</div>
+
+<div class="callout callout-tip">
+  <div class="callout-title">💡 兩種運作模式：本機彩排模式 vs 雲端即時連線模式</div>
+  網頁右上角膠囊會顯示目前狀態：
+  <strong>「彩排互動預覽」</strong>表示尚未連上 GAS，所有操作僅存在您這台瀏覽器裡，最適合婚前練習與試玩（隨時可一鍵重置範例資料）；
+  連上 GAS 網址後會顯示<strong>「GAS API 即時連線」</strong>，此時所有賓客手機、收禮桌、新娘房與紅毯大螢幕都會即時雲端同步！
+</div>
+
+<h2>1.2 現場四大角色獨立專頁＋工作人員總入口（共 5 頁）</h2>
+<p>以下五頁均位於 <code>https://chiatsz.github.io/mia-wedding-interactive-web/</code> 底下：</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:21%;">專頁名稱</th>
+      <th style="width:22%;">檔案／網址尾端</th>
+      <th style="width:15%;">權限與密碼</th>
+      <th>使用對象與核心功能</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>🎀 賓客報到與互動頁</strong></td>
+      <td><code>index.html</code><br><span style="color:#8E8492;font-size:7.6pt;">個人免選名可加 <code>?guest=G001</code></span></td>
+      <td><span class="pill pill-sage">免密碼</span><br><span style="font-size:7.6pt;color:#655C69;">完全鎖定賓客視角</span></td>
+      <td><strong>印在迎賓立牌／桌卡 QR Code。</strong>完全隱藏所有工作人員按鈕，內含報到、五層角色客製、男女方聲勢比拚、座位圖、尋寶闖關、祝福牆、快問快答、拍貼機、時光膠囊。</td>
+    </tr>
+    <tr>
+      <td><strong>🧧 收禮桌禮金登錄頁</strong></td>
+      <td><code>reception.html</code></td>
+      <td><span class="pill pill-rose">密碼 8888</span></td>
+      <td><strong>交給收禮桌招待（建議用平板）。</strong>姓名／手機末三碼搜尋帶出賓客、面額快選、一鍵標記合包與補寄喜餅、送出前強制大字體防呆確認。</td>
+    </tr>
+    <tr>
+      <td><strong>👰 新娘安心儀表板</strong></td>
+      <td><code>bride.html</code></td>
+      <td><span class="pill pill-rose">密碼 5201314</span></td>
+      <td><strong>交給新娘手機使用。</strong>超大字體顯示即時禮金總額與尾款達標進度條，每 5 秒自動同步收禮桌，新娘房隨時安心掌握。</td>
+    </tr>
+    <tr>
+      <td><strong>✨ 紅毯大螢幕投影頁</strong></td>
+      <td><code>screen.html</code></td>
+      <td><span class="pill pill-blue">免密碼</span></td>
+      <td><strong>連接宴會廳主螢幕／投影機。</strong>莫蘭迪深暮藍高質感大舞台：自動彈出迎賓特效、男女方聲勢拔河、祝福彈幕牆、積分排行、快問快答與拍貼相簿牆。</td>
+    </tr>
+    <tr>
+      <td><strong>💒 工作人員控台總入口</strong></td>
+      <td><code>portal.html</code></td>
+      <td><span class="pill pill-gold">導覽書籤頁</span></td>
+      <td><strong>建議新人與總招待加入瀏覽器書籤。</strong>用卡片一次整理全部 12 個獨立控台，點擊「進入控台」即可前往，也能一鍵「複製網址」傳 LINE 給各組夥伴。</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 class="page-break" style="margin-top:0;">1.3 管理後台八大獨立控台專頁（共 8 頁＋1 彩排預覽頁）</h2>
+<p>管理後台統一使用後台密碼（預設 <code>admin2026</code>）。<strong>貼心設計：只要在同一瀏覽器登入其中任一頁，切換其他 7 個後台獨立專頁都不需要重複輸入密碼！</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24%;">後台獨立控台</th>
+      <th style="width:21%;">網址尾端</th>
+      <th>主要管理內容與建議分工對象</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>📊 後台總覽與連線</strong></td>
+      <td><code>admin.html</code></td>
+      <td><strong>新人／總召：</strong>檢視全場報到率與禮金總覽、貼上 GAS 網址測試連線、彩排模擬按鈕、複製各頁 QR 網址。</td>
+    </tr>
+    <tr>
+      <td><strong>👥 賓客名單管理控台</strong></td>
+      <td><code>admin-guests.html</code></td>
+      <td><strong>總招待／新人：</strong>單筆增刪改賓客、從 Excel 直接複製貼上批量匯入、複製每位賓客專屬免選名連結。</td>
+    </tr>
+    <tr>
+      <td><strong>🧧 禮金帳冊對帳控台</strong></td>
+      <td><code>admin-gifts.html</code></td>
+      <td><strong>財務／總召：</strong>核對所有禮金紀錄、一鍵將「需補寄喜餅」標記結案、匯出 Excel 不亂碼 CSV 對帳表。</td>
+    </tr>
+    <tr>
+      <td><strong>🪑 桌次與座位圖控台</strong></td>
+      <td><code>admin-tables.html</code></td>
+      <td><strong>新人／排桌人員：</strong>設定每桌名稱、席次、新人給該桌的專屬歡迎詞，調整平面圖 X/Y 座標並即時預覽。</td>
+    </tr>
+    <tr>
+      <td><strong>🧭 尋寶任務管理控台</strong></td>
+      <td><code>admin-quests.html</code></td>
+      <td><strong>活動企劃：</strong>編輯破冰尋寶任務、獎勵分數、徽章名稱、是否需拍照上傳與通關密語（預設 <code>LOVE2026</code>）。</td>
+    </tr>
+    <tr>
+      <td><strong>⚡ 快問快答主持控台</strong></td>
+      <td><code>admin-quiz.html</code></td>
+      <td><strong>婚禮主持人／新人：</strong>新增與修改快問快答題庫與正確答案（詳見第 4 章），並於婚禮現場遙控搶答流程。</td>
+    </tr>
+    <tr>
+      <td><strong>💬 祝福牆審核控台</strong></td>
+      <td><code>admin-messages.html</code></td>
+      <td><strong>音控／現場小編：</strong>即時監看賓客祝福留言，若有不適合投上大螢幕的內容可一鍵「隱藏」或「刪除」。</td>
+    </tr>
+    <tr>
+      <td><strong>⚙️ 系統設定・相簿與膠囊</strong></td>
+      <td><code>admin-settings.html</code></td>
+      <td><strong>新人本人：</strong>修改新人姓名、尾款目標、婚期與一週年寄信 Email、變更三組密碼、管理拍貼照與時光膠囊。</td>
+    </tr>
+    <tr>
+      <td><strong>🧪 整合彩排預覽頁</strong></td>
+      <td><code>preview.html</code></td>
+      <td><strong>婚前快速測試專用：</strong>保留頂部 5 角色切換列，方便您一個視窗內同時試用賓客、收禮桌、新娘、大螢幕與後台。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout callout-warm">
+  <div class="callout-title">🔐 獨立分頁隔離設計與三組密碼小叮嚀</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>防誤觸隔離：</strong><code>index.html</code>（賓客頁）、<code>reception.html</code>（收禮桌）、<code>bride.html</code>（新娘房）、<code>screen.html</code>（大螢幕）彼此完全獨立，沒有跨角色切換鈕，賓客無法偷看禮金或誤改後台。</li>
+    <li><strong>分層密碼安全：</strong>收禮桌（<code>8888</code>）只能登錄禮金與看最近明細；新娘儀表板（<code>5201314</code>）只讀總額與尾款進度；管理後台（<code>admin2026</code>）擁有完整編修與匯出權限。婚禮前請務必至 <code>admin-settings.html</code> 更改為專屬密碼！</li>
+    <li><strong>免重登設計：</strong>管理後台八個分頁共用工作階段驗證，在同一個瀏覽器登入其中一頁後，點擊上方導覽切換其餘後台分頁皆免重複輸入密碼；離開公用電腦前點右上角<strong>「登出後台」</strong>即可安全鎖定。</li>
+  </ul>
+</div>
+
+<!-- ====================================================================== -->
+<!-- 第 2 章：上線前必做 — Google Sheets + GAS 部署與連線教學 -->
+<!-- ====================================================================== -->
+<div class="page-break"></div>
+<div class="chapter-banner blue-accent">
+  <div class="chapter-kicker">Chapter 02 ・ Backend Setup (Google Sheets + GAS)</div>
+  <h1 class="chapter-title">上線前必做：Google 試算表與 GAS 雲端部署教學</h1>
+  <p class="chapter-desc">只需約 5 分鐘、全程免寫任何一行程式碼，照著以下 5 個步驟就能建立專屬的婚禮雲端資料庫與共享相簿。</p>
+</div>
+
+<div class="step-list">
+  <div class="step-item">
+    <div class="step-badge">1</div>
+    <div class="step-body">
+      <strong class="step-head">建立 Google 試算表並貼上後端程式碼</strong>
+      打開瀏覽器前往 <code>sheets.new</code> 建立一份新的空白 Google 試算表，將檔名改為例如<strong>「張琮岱 ♥ 廖美雅 婚禮資料庫」</strong>。接著點選上方功能列：<strong>「擴充功能」→「Apps Script」</strong>。把編輯器裡原本的 <code>function myFunction() {}</code> 全部刪除，從 GitHub 專案中的 <code>gas/Code.gs</code> 完整複製所有程式碼貼上，按下上方磁片圖示（或 <code>Ctrl + S</code>）存檔。
+    </div>
+  </div>
+
+  <div class="step-item">
+    <div class="step-badge">2</div>
+    <div class="step-body">
+      <strong class="step-head">一鍵初始化 12 張工作表與雲端相簿資料夾</strong>
+      在 Apps Script 上方工具列的函式下拉選單選擇 <strong><code>setupWeddingWorkbook</code></strong>，按下<strong>「執行」</strong>。首次執行會跳出 Google 權限授權視窗，請依序點擊：<strong>「審查權限」→ 選擇你的 Google 帳號 → 左下角「進階」→「前往…（不安全）」→「允許」</strong>。<br>
+      約 5 秒執行完畢後，回到試算表就能看到系統自動建好 12 張精美工作表，並在你的 Google 雲端硬碟自動建好「婚禮共享拍貼相簿」資料夾！
+    </div>
+  </div>
+
+  <div class="step-item">
+    <div class="step-badge">3</div>
+    <div class="step-body">
+      <strong class="step-head">部署成「網頁應用程式」取得 API 連線網址</strong>
+      回到 Apps Script 畫面，點擊右上角藍色按鈕<strong>「部署」→「新增部署作業」</strong>，點選齒輪圖示選擇<strong>「網頁應用程式」</strong>，並務必確認以下兩項設定：
+      <ul style="margin-top:3pt;margin-bottom:2pt;">
+        <li><strong>執行身分：</strong>選擇 <code>我（你的 Google 帳號）</code></li>
+        <li><strong>誰可以存取：</strong>務必選擇 <code>所有人</code>（賓客不需登入 Google 才能順暢報到與互動！）</li>
+      </ul>
+      按下「部署」後，複製產生的<strong>「網頁應用程式網址」</strong>（格式為 <code>https://script.google.com/macros/s/一長串英數/exec</code>）。
+    </div>
+  </div>
+
+  <div class="step-item">
+    <div class="step-badge">4</div>
+    <div class="step-body">
+      <strong class="step-head">啟用「一週年時光膠囊」每日自動寄信排程</strong>
+      回到 Google 試算表按 <code>F5</code> 重新整理，上方選單列會多出一個<strong>「💒 婚禮系統管理」</strong>選單！點擊它並選擇：
+      <strong>「3️⃣ 啟用『一週年時光膠囊』每日自動寄信排程」</strong>。完成後，系統會在未來每天早上 9 點自動檢查，待明年結婚一週年紀念日當天自動將賓客封存的所有時光膠囊信件寄到新人信箱！
+    </div>
+  </div>
+
+  <div class="step-item">
+    <div class="step-badge">5</div>
+    <div class="step-body">
+      <strong class="step-head">將 GAS 網址連結到前端網頁（正式啟用同步！）</strong>
+      <ul style="margin-top:3pt;margin-bottom:0;">
+        <li><strong>快速測試（單機驗證）：</strong>打開 <code>admin.html</code> 登入後台 → 在「🔌 Google Apps Script 雲端資料庫連線」貼上剛複製的 <code>.../exec</code> 網址 → 按<strong>「🔌 測試並連線」</strong>，看到綠色成功提示即連線完成！</li>
+        <li><strong>全場正式上線（讓所有賓客手機自動連上）：</strong>打開 GitHub 專案中的 <code>config.js</code> 檔案，將 <code>GAS_API_URL: ""</code> 填入剛複製的 <code>.../exec</code> 網址並存檔推送，約 30 秒後所有 13 個網頁就會自動連上你的真實雲端資料庫！</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="callout callout-warm">
+  <div class="callout-title">⚠️ 更新 Apps Script 程式碼時的重要提醒</div>
+  如果你日後有修改 <code>Code.gs</code> 並想讓新程式生效，請點擊<strong>「部署 → 管理部署作業 → 編輯（鉛筆圖示）→ 版本選『建立新版本』→ 部署」</strong>。這樣網址不會改變，不需要重新修改 <code>config.js</code>！
+</div>
+
+<!-- ====================================================================== -->
+<!-- 第 3 章：現場四大角色獨立專頁操作詳解 -->
+<!-- ====================================================================== -->
+<div class="page-break"></div>
+<div class="chapter-banner">
+  <div class="chapter-kicker">Chapter 03 ・ Front-End &amp; On-Site Consoles</div>
+  <h1 class="chapter-title">現場四大角色獨立專頁操作詳解</h1>
+  <p class="chapter-desc">婚禮當天共有「賓客手機」、「收禮桌平板」、「新娘手機」與「紅毯大螢幕」四個終端，彼此完全隔離、即時連動。</p>
+</div>
+
+<h2>3.1 🎀 賓客專屬互動與報到頁（<code>index.html</code>）</h2>
+<p>請將 <code>https://chiatsz.github.io/mia-wedding-interactive-web/index.html</code> 印成 QR Code 放在迎賓接待處與每一桌桌卡上。賓客掃描後會進入可愛莫蘭迪粉藍頁面，<strong>完全看不到任何工作人員或後台按鈕</strong>。</p>
+
+<div class="card">
+  <h3>Step A｜專屬報到與五層虛擬角色客製（約 30 秒完成）</h3>
+  <ol>
+    <li><strong>選擇身分：</strong>賓客從下拉名單選取自己的姓名（若未在名單內的現場臨時親友，可點「我是現場臨時親友」自行輸入姓名與桌次）。</li>
+    <li><strong>選擇親友陣營：</strong>點選 <strong>🤵 男方親友（張琮岱戰隊）</strong> 或 <strong>👰 女方親友（廖美雅戰隊）</strong>，報到成功立即為所屬陣營加上聲勢分數！</li>
+    <li><strong>五層角色客製：</strong>可自由搭配「6 種可愛動物 × 6 款頭飾 × 5 種表情眼鏡 × 5 款手持配件 × 5 種莫蘭迪光環色」，也能按<strong>「🎲 隨機配一隻可愛角色」</strong>一鍵生成，並填入想顯示在大螢幕上的專屬稱號（例如「新娘頭號閨蜜」）。</li>
+    <li><strong>完成報到：</strong>按下「✨ 完成報到，登上紅毯大螢幕！」，紅毯大螢幕會在 3 秒內跳出專屬全螢幕迎賓動畫，賓客手機也會自動跳轉至座位圖與六大互動功能！</li>
+  </ol>
+</div>
+
+<h3>Step B｜報到後手機底部六大互動分頁說明</h3>
+<div class="grid-2">
+  <div class="card-soft">
+    <strong>🗺️ 1. 座位（數位座位導航）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">自動標亮賓客所屬桌次的互動 SVG 平面圖（點其他桌可偷看誰坐哪）、列出同桌親友名單與報到狀態，並顯示<strong>新人寫給該桌的專屬歡迎信</strong>。</p>
+  </div>
+  <div class="card-soft">
+    <strong>🔥 2. 比拚闖關（聲勢戰＋尋寶＋排行）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">上方有<strong>男女方親友聲勢拔河條</strong>，賓客可狂按「🔥 幫男方／女方集氣 (+10)」應援；下方可接取破冰尋寶任務（拍照上傳或輸入密語如 <code>LOVE2026</code>）賺積分升等、爭奪 Top 10 排行榜！</p>
+  </div>
+  <div class="card-soft">
+    <strong>💌 3. 祝福牆（雙向彈幕＋照片瀑布流）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">輸入祝福話語並可附上一張現場自拍，送出後即時推送至大螢幕變成飛越彈幕與瀑布流卡片，還能自動解鎖「祝福大使」尋寶任務！</p>
+  </div>
+  <div class="card-soft">
+    <strong>⚡ 4. 快答（新人故事快問快答）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">免下載 App！待主持人按下開始後，手機自動同步顯示題目與倒數秒數，越快答對分數越高，題後會顯示正確答案與新人甜蜜小故事。</p>
+  </div>
+  <div class="card-soft">
+    <strong>📸 5. 拍貼機（專屬相框＋雲端相簿）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">支援直接開相機拍或從手機相簿選照，內建 4 款莫蘭迪婚禮專屬相框與自訂標語，可下載留念或一鍵上傳至新人 Google Drive 共享相簿（贈 +80 積分＋「拍貼達人」徽章）。</p>
+  </div>
+  <div class="card-soft">
+    <strong>🕰️ 6. 時光膠囊（給一年後的一句話）</strong>
+    <p style="margin:3pt 0 0;font-size:8.6pt;">填寫與新人的關係並寫下給一年後張琮岱與廖美雅的祝福，封存進資料庫，系統將於明年結婚一週年紀念日自動寄出給新人，並立即解鎖「時光旅人」任務！</p>
+  </div>
+</div>
+
+<h2>3.2 🧧 收禮桌防呆輸入專頁（<code>reception.html</code>・密碼 <code>8888</code>）</h2>
+<div class="card">
+  <ol style="margin-bottom:4pt;">
+    <li><strong>步驟 1 搜尋賓客：</strong>在左側輸入姓名關鍵字、手機末三碼或桌名，點選清單中的賓客即可自動帶入右側欄位（名單外親友也可直接於右側手打姓名）；已收過禮金的賓客旁會顯示綠色「已收 $X,XXX」防重覆提醒。</li>
+    <li><strong>步驟 2 輸入金額與標註：</strong>可點選紅包面額快選鈕（<code>$1,200</code>～<code>$12,000</code>）或自行輸入，並一鍵切換四種狀態：
+      <span class="pill pill-gold">👥 多人合包</span>（開啟後會多出合包名單欄位）、
+      <span class="pill pill-rose">🍪 需補寄喜餅</span>、
+      <span class="pill pill-sage">🎁 喜餅已領取</span>、
+      <span class="pill pill-blue">💵 現金／🏦 銀行轉帳</span>。</li>
+    <li><strong>步驟 3 強制防呆確認窗：</strong>按下「進入防呆確認視窗 →」，螢幕會跳出超大字體核對視窗：<em>「『張三 3,600 元』，確認收妥無誤？」</em>，確認點鈔無誤後按<strong>「✓ 確認收妥寫入」</strong>即刻寫入 Google Sheets 並同步更新新娘儀表板！</li>
+  </ol>
+  <div style="font-size:8.5pt;color:var(--ink-2);">💡 若收禮人員換班或結束作業，可點擊右上角<strong>「登出」</strong>按鈕鎖定畫面。</div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">3.3 👰 新娘專屬安心儀表板（<code>bride.html</code>）</h3>
+    <p style="font-size:8.7pt;margin-bottom:4pt;">密碼保護（預設 <code>5201314</code>），專為在新娘房梳化準備進場的美雅設計：</p>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li>頂部超大字體顯示<strong>目前禮金總額</strong>與<strong>尾款達標進度條</strong>，距離目標還差多少一目了然；達標 100% 時進度條轉為莫蘭迪鼠尾草綠並顯示恭喜訊息。</li>
+      <li>每 <strong>5 秒自動同步</strong>，免手動刷新。</li>
+      <li>下方整理已收筆數、平均包數、現金／轉帳分計、合包與需補寄喜餅待辦數；明細預設收合不干擾心情，想看再點「展開最新明細」。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">3.4 ✨ 紅毯大螢幕投影專頁（<code>screen.html</code>）</h3>
+    <p style="font-size:8.7pt;margin-bottom:4pt;">接宴會廳投影機按 <code>F11</code> 全螢幕投影，每 3 秒自動接收最新現場動態，上方提供 5 種舞台切換：</p>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li><strong>✨ 迎賓＋彈幕牆：</strong>迎賓期間推薦！即時飛越祝福彈幕＋最新報到名單，每有新賓客報到自動跳出全螢幕 4.5 秒專屬角色歡迎動畫。</li>
+      <li><strong>🔥 男女方聲勢大比拚：</strong>超大拔河戰況，適合進場暖場炒熱氣氛。</li>
+      <li><strong>🏆 積分排行榜：</strong>二次進場頒獎直接從 Top 10 抽出得獎者。</li>
+      <li><strong>⚡ 快問快答：</strong>配合主持人即時顯示題目、作答人數與正解長條圖。</li>
+      <li><strong>📸 拍貼牆：</strong>輪播賓客現場拍貼美照，另有「🎬 預覽迎賓動畫」彩排鈕。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout callout-tip">
+  <div class="callout-title">🖥️ 婚禮現場平板／投影電腦最佳設定建議</div>
+  <ul style="margin-bottom:0;font-size:8.6pt;">
+    <li><strong>紅毯大螢幕電腦：</strong>建議使用 <strong>Google Chrome</strong> 開啟 <code>screen.html</code> 並按下 <code>F11</code> 全螢幕模式，並事先把螢幕保護程式與自動休眠設為「永不」，避免賓客進場時螢幕變暗。</li>
+    <li><strong>收禮桌平板／手機：</strong>建議將螢幕亮度調至 80%、關閉自動鎖定螢幕，並確保連上穩定網路（可同時準備一支手機開熱點備援）；每次點選金額送出前，請招待大聲覆誦防呆視窗上的姓名與金額給另一位點鈔夥伴核對！</li>
+    <li><strong>賓客手機連線小提醒：</strong>若宴會廳地下室行動網路訊號較弱，建議在迎賓立牌 QR Code 旁一併寫上宴會廳的 Wi-Fi 帳號密碼，讓每位賓客都能秒開報到與拍貼機！</li>
+  </ul>
+</div>
+
+<!-- ====================================================================== -->
+<!-- 第 4 章：重點專章 — 快問快答題目與答案設定超詳細教學 -->
+<!-- ====================================================================== -->
+<div class="page-break"></div>
+<div class="chapter-banner gold-accent">
+  <div class="chapter-kicker">Chapter 04 ・ Deep-Dive Tutorial: Quiz Questions &amp; Answers</div>
+  <h1 class="chapter-title">★ 重點專章：快問快答「題目與答案」設定完全教學</h1>
+  <p class="chapter-desc">本專章詳細說明「用網頁後台設定」與「直接改 Google 試算表」兩種方式，徹底解開答案怎麼設才不會錯的疑問，並附上婚禮現場主持人遙控 SOP！</p>
+</div>
+
+<div class="callout callout-sage">
+  <div class="callout-title">✅ 給新手朋友的最強建議：優先用「方法一（網頁後台）」設定！</div>
+  系統提供兩種編輯題庫的方式，兩者資料完全相通。<strong>非常強烈建議用「方法一：網頁後台 <code>admin-quiz.html</code>」</strong>，因為網頁介面直接用中文下拉選單選 <strong>「選項 A / B / C / D」</strong>，完全不會算錯數字；如果你一次要貼 10 題以上想在 Google 試算表大量複製貼上，請務必看清楚「方法二」的 <code>0 / 1 / 2 / 3</code> 對應規則！
+</div>
+
+<h2>4.1 方法一（最推薦・零出錯）：在網頁後台設定題目與答案</h2>
+<p>打開 <strong>快問快答主持控台</strong>：<code>https://chiatsz.github.io/mia-wedding-interactive-web/admin-quiz.html</code> → 輸入後台密碼 <code>admin2026</code> 登入 → 往下捲動到<strong>「📝 快問快答題庫管理」</strong>區塊。</p>
+
+<div class="step-list">
+  <div class="step-item">
+    <div class="step-badge">1</div>
+    <div class="step-body">
+      <strong class="step-head">點擊「＋ 新增題目」（或修改現有範例題請按右側「編輯」）</strong>
+      畫面上原本有 4 題範例題目（Q1～Q4）。你可以直接按每題右邊的<strong>「編輯」</strong>把內容改成琮岱與美雅真實的故事，或者按右上角<strong>「＋ 新增題目」</strong>增加第 5 題、第 6 題…（不限題數，婚禮實戰建議 5～8 題氣氛最剛好！）。
+    </div>
+  </div>
+  <div class="step-item">
+    <div class="step-badge">2</div>
+    <div class="step-body">
+      <strong class="step-head">對照下圖表單，逐欄填入題目、四個選項與「正確答案」</strong>
+      最關鍵的就是紅色框起來的<strong>「正確答案」下拉選單</strong>：只要直接選你要當正解的選項名稱（例如 <code>選項 C</code>），系統會自動幫你轉換存進資料庫，絕不會設錯！
+    </div>
+  </div>
+</div>
+
+<!-- 模擬實際後台表單 UI -->
+<div class="ui-mock">
+  <div class="ui-mock-header">
+    <span>＋ 新增第 5 題（實際網頁後台填寫示範）</span>
+    <span class="pill pill-rose">填寫範例：答案設為「選項 C」</span>
+  </div>
+  <div class="mock-field">
+    <div class="mock-label">① 題目內容 *（必填，會超大字體顯示在大螢幕與賓客手機上）</div>
+    <div class="mock-input">琮岱和美雅交往後，第一次一起出國旅遊是去哪個國家？</div>
+  </div>
+  <div class="grid-2" style="margin-bottom:5pt;">
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label">② 選項 A</div>
+      <div class="mock-input">韓國首爾</div>
+    </div>
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label">③ 選項 B</div>
+      <div class="mock-input">泰國曼谷</div>
+    </div>
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label">④ 選項 C（← 我們想把這個設成正確答案！）</div>
+      <div class="mock-input" style="border-color:#6B9485;background:#EDF6F2;font-weight:700;">日本京都</div>
+    </div>
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label">⑤ 選項 D</div>
+      <div class="mock-input">澳洲雪梨</div>
+    </div>
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label" style="color:var(--rose-deep);">⑥ 正確答案 ★ 在這裡直接下拉選擇！</div>
+      <div class="mock-select-highlight">
+        <span>選項 C</span>
+        <span>▼</span>
+      </div>
+    </div>
+    <div class="mock-field" style="margin-bottom:0;">
+      <div class="mock-label">⑦ 答題限時（秒）※ 建議填 15～25 秒</div>
+      <div class="mock-input">20</div>
+    </div>
+  </div>
+  <div class="mock-field">
+    <div class="mock-label">⑧ 揭曉答案後顯示的新人小故事（選填，揭曉答案時會秀在大螢幕上，超加分！）</div>
+    <div class="mock-input">那次去京都穿和服遇上大雨，兩人躲進巷口拉麵店吃了一碗超燙的柚子拉麵，至今難忘！</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6pt;">
+    <span style="font-size:8.2pt;color:var(--ink-2);">按下儲存後，列表會出現綠色 <span class="pill pill-sage">✓ 正解：C</span> 標籤供二次核對！</span>
+    <span class="mock-btn">💾 儲存題目</span>
+  </div>
+</div>
+
+<div class="step-item" style="margin-bottom:10pt;">
+  <div class="step-badge">3</div>
+  <div class="step-body">
+    <strong class="step-head">核對列表上的「✓ 正解：？」標籤</strong>
+    儲存完成回到題庫列表時，每一題右上角都會有<strong>綠色「✓ 正解：C」</strong>標籤，選項 C 本身也會變成粗體綠色文字。婚禮前把整份題庫從 Q1 看到最後一題，瞄一眼綠色文字是不是你要的答案，100% 零失誤！
+  </div>
+</div>
+
+<!-- 換頁：方法二 Google Sheets 詳解與主持人遙控 -->
+<div class="page-break"></div>
+
+<h2>4.2 方法二（進階批量編輯）：直接在 Google Sheets 設定答案</h2>
+<p>如果你習慣在 Google 試算表裡一口氣整理全部題目，請打開試算表底部的 <strong><code>QuizQuestions</code></strong> 工作表。這張表共有 9 個欄位，請特別注意<strong>第 7 欄 <code>CorrectIndex</code>（正確答案編號）</strong>的填法！</p>
+
+<div class="callout callout-danger">
+  <div class="callout-title">🚨 最容易搞錯的地方！Google 試算表的 CorrectIndex 是從「0」開始算的！</div>
+  程式計數是從 <strong>0</strong> 開始（0, 1, 2, 3），<strong>千萬不可以填英文字母 <code>A / B / C / D</code>，也不可以以為 <code>1</code> 是選項 A！</strong><br>
+  如果你在試算表填了 <code>A</code>，系統會讀不到答案導致全場答錯；如果你填了 <code>1</code>，系統會把「選項 B」當成正解！請務必對照下方四張對應卡填寫數字：
+</div>
+
+<div class="grid-4">
+  <div class="index-card c0">
+    <div class="index-num">0</div>
+    <div class="index-arrow">▼ 代表 ▼</div>
+    <div class="index-opt">選項 A 正確</div>
+    <div class="index-col">對應 OptionA 欄</div>
+  </div>
+  <div class="index-card c1">
+    <div class="index-num">1</div>
+    <div class="index-arrow">▼ 代表 ▼</div>
+    <div class="index-opt">選項 B 正確</div>
+    <div class="index-col">對應 OptionB 欄</div>
+  </div>
+  <div class="index-card c2">
+    <div class="index-num">2</div>
+    <div class="index-arrow">▼ 代表 ▼</div>
+    <div class="index-opt">選項 C 正確</div>
+    <div class="index-col">對應 OptionC 欄</div>
+  </div>
+  <div class="index-card c3">
+    <div class="index-num">3</div>
+    <div class="index-arrow">▼ 代表 ▼</div>
+    <div class="index-opt">選項 D 正確</div>
+    <div class="index-col">對應 OptionD 欄</div>
+  </div>
+</div>
+
+<h3>📋 <code>QuizQuestions</code> 工作表 9 欄完整填寫示範</h3>
+<table>
+  <thead>
+    <tr>
+      <th>QuestionIndex<br><span style="font-weight:400;font-size:7.2pt;">題號 (1,2,3...)</span></th>
+      <th>Question<br><span style="font-weight:400;font-size:7.2pt;">題目內容</span></th>
+      <th>OptionA<br><span style="font-weight:400;font-size:7.2pt;">編號 = 0</span></th>
+      <th>OptionB<br><span style="font-weight:400;font-size:7.2pt;">編號 = 1</span></th>
+      <th>OptionC<br><span style="font-weight:400;font-size:7.2pt;">編號 = 2</span></th>
+      <th>OptionD<br><span style="font-weight:400;font-size:7.2pt;">編號 = 3</span></th>
+      <th style="background:#FBE7EC;color:#9F6574;">CorrectIndex<br><span style="font-weight:400;font-size:7.2pt;">★ 填 0/1/2/3</span></th>
+      <th>TimeLimitSec<br><span style="font-weight:400;font-size:7.2pt;">秒數</span></th>
+      <th>Story<br><span style="font-weight:400;font-size:7.2pt;">揭曉小故事</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>1</code></td>
+      <td>第一次單獨約會在哪裡？</td>
+      <td>陽明山</td>
+      <td><strong>信義區咖啡廳</strong></td>
+      <td>淡水老街</td>
+      <td>台南牛肉湯</td>
+      <td style="background:#FDF2F5;font-weight:700;color:#9F6574;"><code>1</code> (選 B)</td>
+      <td><code>20</code></td>
+      <td>聊到打烊還捨不得走！</td>
+    </tr>
+    <tr>
+      <td><code>2</code></td>
+      <td>吵架時誰先開口求和？</td>
+      <td><strong>琮岱買珍奶</strong></td>
+      <td>美雅傳貼圖</td>
+      <td>猜拳決定</td>
+      <td>5 分鐘就忘</td>
+      <td style="background:#FDF2F5;font-weight:700;color:#9F6574;"><code>0</code> (選 A)</td>
+      <td><code>20</code></td>
+      <td>沒有珍奶解決不了的事！</td>
+    </tr>
+    <tr>
+      <td><code>3</code></td>
+      <td>求婚戒指藏在哪裡？</td>
+      <td>蛋糕裡</td>
+      <td>鏡頭蓋裡</td>
+      <td><strong>帳篷燈串裡</strong></td>
+      <td>小說書頁裡</td>
+      <td style="background:#FDF2F5;font-weight:700;color:#9F6574;"><code>2</code> (選 C)</td>
+      <td><code>20</code></td>
+      <td>一拉開燈串戒盒就垂下來！</td>
+    </tr>
+    <tr>
+      <td><code>4</code></td>
+      <td>美雅最喜歡吃的甜點？</td>
+      <td>提拉米蘇</td>
+      <td>馬卡龍</td>
+      <td>布朗尼</td>
+      <td><strong>草莓千層派</strong></td>
+      <td style="background:#FDF2F5;font-weight:700;color:#9F6574;"><code>3</code> (選 D)</td>
+      <td><code>20</code></td>
+      <td>每次約會必點兩塊！</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid-2">
+  <div class="callout callout-danger" style="margin:0;">
+    <div class="callout-title">❌ 常見 4 大錯誤填法（切勿這樣填）</div>
+    <ul style="font-size:8.4pt;margin-bottom:0;">
+      <li>在 <code>CorrectIndex</code> 填入英文字 <code>A</code>、<code>B</code>、<code>C</code>、<code>D</code> → <strong>無效！</strong></li>
+      <li>在 <code>CorrectIndex</code> 填入 <code>4</code> 想代表 D → <strong>無效！D 是 <code>3</code></strong></li>
+      <li>題號 <code>QuestionIndex</code> 跳號（例如 1, 2, 4 漏掉 3）→ 會導致「下一題」抓不到第 3 題，請保持 <code>1, 2, 3, 4...</code> 連續編號！</li>
+      <li>刪掉或改名第 1 列英文表頭（如 <code>OptionA</code>）→ 會讓系統讀不到欄位，<strong>第 1 列英文表頭永遠不要修改！</strong></li>
+    </ul>
+  </div>
+  <div class="callout callout-tip" style="margin:0;">
+    <div class="callout-title">💡 編輯題庫的實用小技巧</div>
+    <ul style="font-size:8.4pt;margin-bottom:0;">
+      <li><strong>想確認試算表有沒有填錯？</strong>改完 Google 試算表後，去打開 <code>admin-quiz.html</code> 點一下「🔄 重新同步」，看看每一題亮綠燈的「✓ 正解：A/B/C/D」是不是你要的選項就萬無一失！</li>
+      <li><strong>如果只想出 2 個選項（是非題）？</strong>只需填 <code>OptionA</code> 與 <code>OptionB</code>，<code>OptionC</code> 與 <code>OptionD</code> 留空即可，<code>CorrectIndex</code> 填 <code>0</code> 或 <code>1</code>。</li>
+      <li><strong>調整題目順序：</strong>在試算表把該列剪下貼上並重新把 <code>QuestionIndex</code> 排成 <code>1, 2, 3...</code> 即可。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>4.3 🎤 婚禮現場主持人遙控 SOP 與計分規則</h2>
+<p>遊戲開始前，請音控將大螢幕（<code>screen.html</code>）切換到<strong>「⚡ 快問快答」</strong>，請主持人打開手機或平板進入<strong><code>admin-quiz.html</code></strong>，並請全場賓客點手機底部<strong>「⚡ 快答」</strong>分頁：</p>
+
+<div class="flow-row">
+  <div class="flow-box">
+    <div class="flow-btn-pill" style="background:linear-gradient(135deg,#CE97A5,#8CA9C4);">1. ▶ 開始第 1 題</div>
+    <p>按下後全場手機與大螢幕同步跳出第 1 題，開始限時搶答！主持人可看著「本題作答人數」掌控節奏。</p>
+  </div>
+  <div class="flow-box">
+    <div class="flow-btn-pill" style="background:#524B59;">2. 💡 揭曉答案與小故事</div>
+    <p>等約 15～20 秒大多數賓客送出後按下！大螢幕會亮出各選項投票比例、綠色正解與新人甜蜜小故事。</p>
+  </div>
+  <div class="flow-box">
+    <div class="flow-btn-pill" style="background:#6B9485;">3. ⏭ 進入下一題</div>
+    <p>唸完小故事後按下，直接推進下一題並重新開始計時！重複步驟 2 與 3 直到最後一題結束。</p>
+  </div>
+  <div class="flow-box">
+    <div class="flow-btn-pill" style="background:#B57A88;">4. 🏆 公布最終榮耀榜</div>
+    <p>最後一題揭曉完按下！大螢幕頒出「最懂新人的朋友」金銀銅牌前三名與總分，現場直接頒獎！</p>
+  </div>
+</div>
+
+<div class="card-soft">
+  <strong>🏆 計分規則與彩排重置提醒：</strong>
+  <ul style="font-size:8.7pt;margin:3pt 0 0;">
+    <li><strong>速度加權計分（類似 Kahoot）：</strong>答錯得 0 分；答對可得基礎 <strong>500 分</strong> ＋ 剩餘時間速度加成最高 <strong>500 分</strong>（單題最高 <strong>1,000 分</strong>），手速越快分數越高！</li>
+    <li><strong>雙重積分獎勵：</strong>答對的快答分數會自動將 <strong>20%</strong> 加進賓客的婚禮總積分（影響全場排行榜），並自動解鎖<strong>「懂新人達人」</strong>成就徽章！</li>
+    <li><strong>⚠️ 彩排完正式開席前必按：</strong>按一下灰框按鈕<strong>「↺ 重置所有作答」</strong>，會把彩排測試的作答紀錄清零並把題目歸回「等待中（第 1 題）」，才不會把彩排的分數算進正式比賽喔！</li>
+  </ul>
+</div>
+
+<div class="callout callout-warm">
+  <div class="callout-title">🎙️ 婚禮現場 5 分鐘串場示範流程（主持人可直接照唸！）</div>
+  <ol style="font-size:8.6pt;margin-bottom:0;">
+    <li><strong>暖場集結（30 秒）：</strong>「各位親友請把手機拿出來，點畫面最下面閃電圖示的<strong>『⚡ 快答』</strong>分頁！我們準備了幾題張琮岱跟廖美雅的秘密考題，答對而且按得越快分數越高，總分前三名有新人準備的特別大獎喔！」</li>
+    <li><strong>開始搶答（每題 20 秒）：</strong>主持人按下<strong>「▶ 開始第 1 題」</strong>→ 大聲唸出題目與 A/B/C/D 選項 → 看著控台上方的<strong>「本題作答人數」</strong>喊倒數「5、4、3、2、1！」</li>
+    <li><strong>揭曉＋分享故事（每題 25 秒）：</strong>按下<strong>「💡 揭曉本題答案與小故事」</strong>→ 唸出大螢幕上的投票分布（例如「哇！有 60% 的朋友猜中 B！」）再順勢唸出卡片底下的甜蜜小故事，讓新人微微笑或互相吐嘈，全場氣氛瞬間爆棚！</li>
+    <li><strong>推進與頒獎：</strong>按下<strong>「⏭ 進入下一題」</strong>重複以上步驟；最後一題結束後按下<strong>「🏆 公布最懂新人最終榜」</strong>，邀請前三名上台領獎合照！</li>
+  </ol>
+</div>
+
+<!-- ====================================================================== -->
+<!-- 第 5 章：管理後台其餘七大獨立控台操作教學 -->
+<!-- ====================================================================== -->
+<div class="page-break"></div>
+<div class="chapter-banner blue-accent">
+  <div class="chapter-kicker">Chapter 05 ・ Back-Office Consoles Guide</div>
+  <h1 class="chapter-title">管理後台其餘七大獨立控台操作教學</h1>
+  <p class="chapter-desc">除了上一章介紹的快問快答控台外，以下逐一說明其餘 7 個獨立後台專頁的功能與操作要訣。</p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">5.1 📊 後台總覽與連線（<code>admin.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li><strong>四大即時儀表卡：</strong>賓客報到人數／桌數、目前禮金總額與尾款進度 %、男女方聲勢比拚比分、祝福留言／拍貼／時光膠囊累積數量。</li>
+      <li><strong>GAS 雲端資料庫連線區：</strong>貼入 <code>.../exec</code> 網址點「🔌 測試並連線」即可驗證 API 通不通；想切回彩排測試也可一鍵切回。</li>
+      <li><strong>🎬 婚禮現場彩排工具：</strong>可模擬男／女方親友報到（測大螢幕動畫）、模擬發送彈幕、<strong>婚前歸零男女方集氣分數</strong>。</li>
+      <li><strong>🔗 所有獨立專頁網址清單：</strong>提供「開啟專頁 ↗」與「複製網址」，方便直接轉貼給各組工作人員或拿去產生 QR Code。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">5.2 👥 賓客名單管理控台（<code>admin-guests.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li><strong>快速篩選：</strong>可用關鍵字搜姓名、手機末三碼、桌號，或點膠囊一鍵篩出「男方／女方／已報到／未報到」。</li>
+      <li><strong>📥 Excel 批量貼上匯入（超省時！）：</strong>點「📥 批量貼上匯入」，直接從 Excel 複製 6 欄貼上即可一次建立百位賓客，格式為：<br>
+        <code>姓名, 手機末三碼, 桌號, 男/女方, 稱號, 備註</code><br>
+        範例：<code>王小明, 123, T1, 男方, 大學同學, 吃素</code></li>
+      <li><strong>🔗 個人專屬報到連結：</strong>點每位賓客右側的 <code>🔗</code> 按鈕，會複製 <code>index.html?guest=G001</code>，傳給 VIP 或印在個人席位卡上，掃碼自動帶入姓名免搜尋！</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">5.3 🧧 禮金帳冊對帳控台（<code>admin-gifts.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li>完整檢視收禮桌輸入的每一筆紅包編號、時間、姓名、金額、現金／轉帳、合包名單與備註。</li>
+      <li><strong>喜餅補寄一鍵結案：</strong>婚禮後寄出喜餅時，直接點擊該筆紅色的<strong>「🍪 需補寄（點此結案）」</strong>按鈕，就會變成綠色「✓ 已領／免寄」完成追蹤！</li>
+      <li><strong>📤 匯出 Excel 對帳表 (.csv)：</strong>一鍵下載含 UTF-8 BOM 編碼的 CSV 檔，用 Excel 直接打開繁體中文絕不亂碼，方便日後回禮存查。</li>
+      <li>若收禮桌不慎重複登錄，也可在這裡按「刪除」修正。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">5.4 🪑 桌次與座位圖控台（<code>admin-tables.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li>左側即時顯示<strong>互動 SVG 座位平面圖</strong>，直接點圖上任一桌位就能打開編輯視窗！</li>
+      <li><strong>座標設定超簡單：</strong>
+        <ul>
+          <li><code>PosX</code>（左右位置）：<code>10</code> 最左、<code>50</code> 正中央紅毯、<code>90</code> 最右。</li>
+          <li><code>PosY</code>（前後位置）：<code>22</code> 最前排主舞台前（主桌 <code>T0</code> 預設 <code>50, 22</code>）、<code>85</code> 最後排靠近入口。</li>
+        </ul>
+      </li>
+      <li><strong>專屬歡迎詞：</strong>為每一桌寫下專屬暖心話語，賓客報到後看到超有驚喜感！</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2 page-break" style="margin-top:0;">
+  <div class="card">
+    <h3 style="margin-top:0;">5.5 🧭 尋寶任務管理控台（<code>admin-quests.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li>內建 6 項趣味破冰任務（與新娘爸爸合照、上傳最愛菜色、找到戴貝雷帽的招待、同桌乾杯合照、留祝福彈幕、寫時光膠囊）。</li>
+      <li>點「＋ 新增任務」或「編輯」可自訂：<strong>獎勵積分</strong>、<strong>解鎖成就徽章</strong>、勾選<strong>「需上傳照片」</strong>。</li>
+      <li><strong>🔑 通關密語設定：</strong>想玩「找到神秘招待問密語」時，只要在「通關密語」填入暗號（例如 <code>LOVE2026</code>，賓客輸入不區分大小寫）；若不需要密語請留空。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">5.6 💬 祝福牆審核控台（<code>admin-messages.html</code>）</h3>
+    <ul style="font-size:8.6pt;margin-bottom:0;">
+      <li>賓客送出的祝福預設會直接即時上牆，讓現場零延遲互動。</li>
+      <li>現場可安排一位小編或音控開著 <code>admin-messages.html</code> 監看：若出現打錯字、亂碼或開過頭玩笑的留言，按下<strong>「👁️ 隱藏」</strong>即可立即從大螢幕與賓客牆撤下（想恢復再按「✨ 恢復上牆」），或直接「刪除」。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">5.7 ⚙️ 婚禮設定・拍貼相簿與時光膠囊控台（<code>admin-settings.html</code>）</h3>
+  <div class="grid-3" style="margin-bottom:0;">
+    <div style="font-size:8.5pt;">
+      <strong>⚙️ 基本資訊與尾款目標</strong><br>
+      可修改新人完整名稱、徽章縮寫（<code>岱♥雅</code>）、男女方戰隊名、宴會場地、<strong>尾款目標金額</strong>（即時連動新娘儀表板進度條）、婚禮日期、一週年寄信日期與<strong>收件 Email</strong>（多組信箱用逗號 <code>,</code> 分隔）。
+    </div>
+    <div style="font-size:8.5pt;">
+      <strong>🔐 三組後場密碼修改</strong><br>
+      正式婚禮前強烈建議在這裡把三組預設密碼（新娘 <code>5201314</code>、收禮桌 <code>8888</code>、後台 <code>admin2026</code>）改成你們專屬的新密碼，按「💾 儲存所有系統設定」立即生效！
+    </div>
+    <div style="font-size:8.5pt;">
+      <strong>🕰️ 時光膠囊與 📸 拍貼相簿</strong><br>
+      為保留明年一週年的驚喜，時光膠囊內文預設<strong>上鎖隱藏</strong>（僅看得到誰寫了幾封），若想偷看可按「展開檢視內文」；最下方可檢視或刪除賓客拍貼照，並一鍵開啟 Google Drive 共享雲端相簿資料夾。
+    </div>
+  </div>
+</div>
+
+<h2>🔎 超實用速查：我想修改某個內容，該去哪一頁？</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:36%;">常見需求</th>
+      <th style="width:26%;">直接打開這個分頁</th>
+      <th>操作位置</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>新增快問快答題目、設定哪個選項是正確答案</td>
+      <td><code>admin-quiz.html</code></td>
+      <td>往下捲至題庫區 →「＋ 新增題目」或「編輯」→ 下拉選「正確答案」</td>
+    </tr>
+    <tr>
+      <td>從 Excel 一次匯入上百位賓客名單</td>
+      <td><code>admin-guests.html</code></td>
+      <td>點「📥 批量貼上匯入」→ 直接貼上 6 欄名單</td>
+    </tr>
+    <tr>
+      <td>修改每桌桌名、座標位置、新人給該桌的歡迎詞</td>
+      <td><code>admin-tables.html</code></td>
+      <td>直接點選左側平面圖的圓形桌號，或點右側「編輯」</td>
+    </tr>
+    <tr>
+      <td>修改「找到戴貝雷帽招待」的通關密語</td>
+      <td><code>admin-quests.html</code></td>
+      <td>點該任務的「編輯」→ 修改「通關密語」欄位</td>
+    </tr>
+    <tr>
+      <td>修改尾款目標金額、婚期、三組密碼、時光膠囊信箱</td>
+      <td><code>admin-settings.html</code></td>
+      <td>修改對應欄位後按下「💾 儲存所有系統設定」</td>
+    </tr>
+    <tr>
+      <td>把賓客打錯字的祝福從大螢幕撤下來</td>
+      <td><code>admin-messages.html</code></td>
+      <td>找到該則留言 → 點「👁️ 隱藏」或「刪除」</td>
+    </tr>
+    <tr>
+      <td>婚後匯出 Excel 禮金總帳與追蹤補寄喜餅</td>
+      <td><code>admin-gifts.html</code></td>
+      <td>點「📤 匯出 Excel 對帳表」或點擊「🍪 需補寄」結案</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ====================================================================== -->
+<!-- 第 6 章：Google Sheets 12 張工作表速查 + 實戰檢核清單 + FAQ -->
+<!-- ====================================================================== -->
+<div class="page-break"></div>
+<div class="chapter-banner">
+  <div class="chapter-kicker">Chapter 06 ・ Sheets Reference, Checklists &amp; FAQ</div>
+  <h1 class="chapter-title">試算表 12 張工作表速查、實戰檢核清單與常見排解</h1>
+  <p class="chapter-desc">這份清單幫你們把「婚前一週準備 → 彩排清空 → 當天分工 → 婚後收尾」一次排妥，上陣完全不慌張！</p>
+</div>
+
+<h2>6.1 Google Sheets 12 張工作表用途速查表</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:17%;">工作表名稱</th>
+      <th style="width:17%;">是否建議手動編輯</th>
+      <th>儲存內容與注意事項（⚠️ 所有工作表的第 1 列英文表頭均切勿修改或刪除）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>Settings</code></td>
+      <td><span class="pill pill-blue">建議用後台改</span></td>
+      <td>婚禮名稱、日期、尾款金額、三組密碼、集氣分數、時光膠囊 Email 與 Drive 相簿資料夾 ID。</td>
+    </tr>
+    <tr>
+      <td><code>Tables</code></td>
+      <td><span class="pill pill-sage">後台或表皆可</span></td>
+      <td>所有桌號（<code>T0, T1...</code>）、桌名、座標（<code>PosX, PosY</code>）、席次與該桌專屬歡迎詞。</td>
+    </tr>
+    <tr>
+      <td><code>Guests</code></td>
+      <td><span class="pill pill-sage">後台或表皆可</span></td>
+      <td>賓客名單、末三碼、桌號、陣營（<code>groom</code> 男方 / <code>bride</code> 女方）、虛擬角色、報到狀態與積分。</td>
+    </tr>
+    <tr>
+      <td><code>Quests</code></td>
+      <td><span class="pill pill-sage">後台或表皆可</span></td>
+      <td>尋寶任務清單、獎勵分數、徽章、是否需上傳照片（<code>TRUE/FALSE</code>）與通關密語。</td>
+    </tr>
+    <tr>
+      <td><code>QuizQuestions</code></td>
+      <td><span class="pill pill-rose">建議用後台改</span></td>
+      <td>快問快答題庫。若手動改表請務必謹記 <code>CorrectIndex</code> 為 <strong>0=A、1=B、2=C、3=D</strong>！</td>
+    </tr>
+    <tr>
+      <td><code>Gifts</code></td>
+      <td><span class="pill pill-gold">系統自動寫入</span></td>
+      <td>收禮桌入帳之每一筆禮金、合包名單與喜餅補寄紀錄（婚後可直接當總帳冊留存）。</td>
+    </tr>
+    <tr>
+      <td><code>Messages</code> / <code>Photos</code> / <code>TimeCapsules</code></td>
+      <td><span class="pill pill-gold">系統自動寫入</span></td>
+      <td>分別紀錄祝福牆留言（<code>Approved</code> 控制顯示）、拍貼雲端相簿連結、一週年待寄時光膠囊信件。</td>
+    </tr>
+    <tr>
+      <td><code>QuestLogs</code> / <code>QuizState</code> / <code>QuizAnswers</code></td>
+      <td><span class="pill pill-gold">系統自動運作</span></td>
+      <td>尋寶完成紀錄、快問快答目前進度狀態與所有賓客作答計分明細。</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6.2 婚禮前・中・後實戰檢核清單（可直接印出打勾）</h2>
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">📅 婚禮前 1 週（資料建置與印刷）</h3>
+    <ul class="checklist">
+      <li>完成 Google Sheets 與 GAS 部署，並把 <code>.../exec</code> 網址填入 <code>config.js</code> 上線。</li>
+      <li>到 <code>admin-settings.html</code> 填妥正確婚禮日期、尾款目標、時光膠囊收件信箱，並<strong>更改三組預設密碼</strong>。</li>
+      <li>在 <code>admin-tables.html</code> 設定所有桌名、位置座標與新人給每桌的專屬歡迎詞。</li>
+      <li>在 <code>admin-guests.html</code> 用「批量貼上匯入」匯入完整賓客名單。</li>
+      <li>在 <code>admin-quiz.html</code> 設定好 5～8 題新人快問快答並逐題核對綠色 <code>✓ 正解</code>。</li>
+      <li>用 <code>index.html</code> 網址製作 QR Code 印在迎賓立牌與桌卡上。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">🎬 婚禮前 1 天（總彩排與清場）</h3>
+    <ul class="checklist">
+      <li>用自己手機掃描 <code>index.html</code> 完整走一次報到、集氣、留言、快答與拍貼上傳。</li>
+      <li>確認測試照片已成功出現在 Google Drive「婚禮共享拍貼相簿」資料夾。</li>
+      <li><strong>彩排清場必做（很重要！）：</strong>
+        <br>① <code>admin-quiz.html</code> 按<strong>「↺ 重置所有作答」</strong>；
+        <br>② <code>admin.html</code> 按<strong>「歸零男女方集氣分數」</strong>；
+        <br>③ 刪除彩排時測試用的假禮金、假留言與假報到狀態（試算表 <code>Guests</code> 把測試賓客的 <code>CheckedIn</code> 改回 <code>FALSE</code>、積分歸 0）。
+      </li>
+      <li>把 <code>reception.html</code>、<code>bride.html</code>、<code>screen.html</code>、<code>admin-quiz.html</code> 連結與密碼提前發給對應人員測試登入。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card-soft">
+    <h3 style="margin-top:0;">💒 婚禮當天分工建議</h3>
+    <ul class="checklist">
+      <li><strong>收禮桌（2 人）：</strong>1 人點鈔核對、1 人拿平板操作 <code>reception.html</code> 並大聲唸出防呆確認窗金額。</li>
+      <li><strong>宴會廳音控（1 人）：</strong>電腦開 <code>screen.html</code> 按 <code>F11</code> 全螢幕投影，迎賓放「迎賓＋彈幕」，中場依主持人指令切換「聲勢比拚／排行榜／快問快答」。</li>
+      <li><strong>主持人（1 人）：</strong>手持平板開 <code>admin-quiz.html</code> 控場快問快答與頒獎。</li>
+      <li><strong>新娘房：</strong>美雅手機開 <code>bride.html</code> 安心補妝看尾款進度！</li>
+    </ul>
+  </div>
+
+  <div class="card-soft">
+    <h3 style="margin-top:0;">💌 婚禮結束後收尾</h3>
+    <ul class="checklist">
+      <li>打開 <code>admin-gifts.html</code> 點「📤 匯出 Excel 對帳表 (.csv)」備份完整禮金總帳。</li>
+      <li>依「🍪 需補寄喜餅」篩選逐一寄出喜餅並點擊結案。</li>
+      <li>打開 Google Drive 共享相簿下載全場賓客側拍拍貼照，把資料夾連結分享給親友珍藏！</li>
+      <li>確認試算表已啟用「一週年時光膠囊排程」，靜待明年結婚週年收下全場親友的時光驚喜信！</li>
+    </ul>
+  </div>
+</div>
+
+<h2>6.3 常見問題排解 FAQ</h2>
+<div class="card">
+  <div style="font-size:8.7pt;display:flex;flex-direction:column;gap:5pt;">
+    <div><strong>Q1：網頁右上角一直顯示「彩排互動預覽」，而且別台手機看不到我的報到資料？</strong><br>
+      <span style="color:var(--ink-2);">A：代表前端還沒連上你的 GAS 網址！請確認是否已將 <code>.../exec</code> 網址寫入 GitHub 專案的 <code>config.js</code>（或先在 <code>admin.html</code> 貼上網址按測試連線），且 GAS 部署權限必須設為「所有人」。</span></div>
+    <div><strong>Q2：賓客在拍貼機點上傳後失敗，或照片沒有出現在 Google Drive？</strong><br>
+      <span style="color:var(--ink-2);">A：請回到 Google 試算表點選上方選單「💒 婚禮系統管理 → 2️⃣ 建立 Google Drive 婚禮共享相簿資料夾」，確認 <code>Settings</code> 工作表的 <code>driveFolderId</code> 欄位已填入資料夾 ID。</span></div>
+    <div><strong>Q3：不小心忘記更改後的後台密碼或新娘密碼怎麼辦？</strong><br>
+      <span style="color:var(--ink-2);">A：完全不用擔心！直接打開你們的 Google 試算表，切換到 <code>Settings</code> 工作表，看 <code>bridePassword</code>、<code>receptionPassword</code>、<code>adminPassword</code> 這三列的 <code>Value</code> 欄位就能看到或直接重設密碼。</span></div>
+    <div><strong>Q4：婚禮現場賓客手機跳出「無法開啟相機」怎麼辦？</strong><br>
+      <span style="color:var(--ink-2);">A：請提醒賓客用 Chrome / Safari 開啟網頁（不要留在 LINE 內建瀏覽器），或直接點擊拍貼機的<strong>「🖼️ 從相簿選照片」</strong>上傳手機裡剛拍好的美照，一樣可以套用婚禮相框並上傳雲端相簿！</span></div>
+  </div>
+</div>
+
+<div style="margin-top:14pt;padding:14pt 16pt;border-radius:12pt;text-align:center;background:linear-gradient(135deg,#F9EFF2 0%,#F7F4F7 50%,#EEF5FA 100%);border:1.2pt solid #E5D8DF;break-inside:avoid;">
+  <div style="font-family:'Georgia',serif;font-style:italic;font-size:11pt;color:#587896;margin-bottom:3pt;">Best Wishes Forever</div>
+  <div style="font-size:13pt;font-weight:700;color:#9F6574;margin-bottom:4pt;">祝福 張琮岱 ♥ 廖美雅 婚禮圓滿順利・幸福甜蜜一輩子！</div>
+  <div style="font-size:8.6pt;color:#655C69;">所有控台總入口：<code style="font-size:8.2pt;">https://chiatsz.github.io/mia-wedding-interactive-web/portal.html</code></div>
+</div>
+
+</body>
+</html>
