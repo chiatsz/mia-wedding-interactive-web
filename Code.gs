@@ -199,12 +199,15 @@ function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
+let _reqWebAppUrl_ = null;
 function getWebAppUrl_() {
+  if (_reqWebAppUrl_ !== null) return _reqWebAppUrl_;
   try {
-    return ScriptApp.getService().getUrl() || '';
+    _reqWebAppUrl_ = ScriptApp.getService().getUrl() || '';
   } catch (e) {
-    return '';
+    _reqWebAppUrl_ = '';
   }
+  return _reqWebAppUrl_;
 }
 
 // ----------------------------------------------------------------------------
@@ -687,13 +690,15 @@ function checkInGuest(payload) {
       const updatedPoints = alreadyCheckedIn ? currentPoints : currentPoints + 50;
       const updatedBadges = addBadge_(currentBadges, '初來乍到');
 
-      if (col.Side !== undefined) sheet.getRange(rowNum, col.Side + 1).setValue(side);
-      sheet.getRange(rowNum, col.Title + 1).setValue(title);
-      sheet.getRange(rowNum, col.Avatar + 1).setValue(avatar);
-      sheet.getRange(rowNum, col.CheckedIn + 1).setValue(true);
-      sheet.getRange(rowNum, col.CheckInTime + 1).setValue(nowIso);
-      sheet.getRange(rowNum, col.Points + 1).setValue(updatedPoints);
-      sheet.getRange(rowNum, col.Badges + 1).setValue(updatedBadges);
+      const updatedRow = data[targetRowIdx].slice();
+      if (col.Side !== undefined) updatedRow[col.Side] = side;
+      updatedRow[col.Title] = title;
+      updatedRow[col.Avatar] = avatar;
+      updatedRow[col.CheckedIn] = true;
+      updatedRow[col.CheckInTime] = nowIso;
+      updatedRow[col.Points] = updatedPoints;
+      updatedRow[col.Badges] = updatedBadges;
+      sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
       finalGuestId = String(data[targetRowIdx][col.GuestId]);
     }
 
@@ -1342,19 +1347,21 @@ function adminSaveGuest(payload) {
       sheet.appendRow(headers.map(function (h) { return rowObj[h] !== undefined ? rowObj[h] : ''; }));
     } else {
       const r = rowIdx + 1;
-      sheet.getRange(r, col.Name + 1).setValue(name);
-      if (col.PhoneLast3 !== undefined) sheet.getRange(r, col.PhoneLast3 + 1).setValue(String(g.PhoneLast3 || '').trim());
-      if (col.TableId !== undefined) sheet.getRange(r, col.TableId + 1).setValue(String(g.TableId || 'T1').trim());
-      if (col.Side !== undefined) sheet.getRange(r, col.Side + 1).setValue(side);
-      if (col.Title !== undefined) sheet.getRange(r, col.Title + 1).setValue(String(g.Title || '婚禮貴賓').trim());
+      const updatedRow = data[rowIdx].slice();
+      updatedRow[col.Name] = name;
+      if (col.PhoneLast3 !== undefined) updatedRow[col.PhoneLast3] = String(g.PhoneLast3 || '').trim();
+      if (col.TableId !== undefined) updatedRow[col.TableId] = String(g.TableId || 'T1').trim();
+      if (col.Side !== undefined) updatedRow[col.Side] = side;
+      if (col.Title !== undefined) updatedRow[col.Title] = String(g.Title || '婚禮貴賓').trim();
       if (col.CheckedIn !== undefined && g.CheckedIn !== undefined) {
-        sheet.getRange(r, col.CheckedIn + 1).setValue(Boolean(g.CheckedIn));
+        updatedRow[col.CheckedIn] = Boolean(g.CheckedIn);
         if (Boolean(g.CheckedIn) && !data[rowIdx][col.CheckInTime]) {
-          sheet.getRange(r, col.CheckInTime + 1).setValue(new Date().toISOString());
+          updatedRow[col.CheckInTime] = new Date().toISOString();
         }
       }
-      if (col.Points !== undefined && g.Points !== undefined) sheet.getRange(r, col.Points + 1).setValue(Number(g.Points || 0));
-      if (col.Note !== undefined) sheet.getRange(r, col.Note + 1).setValue(String(g.Note || '').trim());
+      if (col.Points !== undefined && g.Points !== undefined) updatedRow[col.Points] = Number(g.Points || 0);
+      if (col.Note !== undefined) updatedRow[col.Note] = String(g.Note || '').trim();
+      sheet.getRange(r, 1, 1, updatedRow.length).setValues([updatedRow]);
     }
     return { ok: true, overview: adminGetOverview(payload.password) };
   });
@@ -1587,10 +1594,30 @@ function deleteRowById_(sheetName, idColName, targetId) {
 }
 
 // ============================================================================
-// 內部工具函式
+// 內部工具函式（含 CacheService 高速記憶體快取 + 單次請求去重複讀取）
 // ============================================================================
+let _reqSS_ = null;
+let _reqTables_ = {};
+let _bypassCache_ = false;
+const SHEET_CACHE_PREFIX_ = 'wtbl_v1_';
+const SHEET_CACHE_TTL_SEC_ = 20;
+
+function getActiveSS_() {
+  if (!_reqSS_) _reqSS_ = SpreadsheetApp.getActiveSpreadsheet();
+  return _reqSS_;
+}
+
+function invalidateAllSheetCache_() {
+  _reqTables_ = {};
+  try {
+    const cache = CacheService.getScriptCache();
+    const keys = Object.keys(SHEETS).map(function (k) { return SHEET_CACHE_PREFIX_ + SHEETS[k]; });
+    cache.removeAll(keys);
+  } catch (e) {}
+}
+
 function getSheet_(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getActiveSS_();
   let sheet = ss.getSheetByName(name);
   if (!sheet) {
     setupWeddingWorkbook();
@@ -1600,23 +1627,46 @@ function getSheet_(name) {
 }
 
 function readTableObjects_(sheetName) {
+  if (!_bypassCache_) {
+    if (_reqTables_[sheetName]) return _reqTables_[sheetName];
+    try {
+      const cached = CacheService.getScriptCache().get(SHEET_CACHE_PREFIX_ + sheetName);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        _reqTables_[sheetName] = parsed;
+        return parsed;
+      }
+    } catch (e) {}
+  }
+
   const sheet = getSheet_(sheetName);
   const values = sheet.getDataRange().getValues();
-  if (values.length <= 1) return [];
-  const headers = values[0];
   const rows = [];
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row.join('').trim() === '') continue;
-    const obj = {};
-    for (let j = 0; j < headers.length; j++) {
-      let val = row[j];
-      if (val instanceof Date) {
-        val = val.toISOString();
+  if (values.length > 1) {
+    const headers = values[0];
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i];
+      if (row.join('').trim() === '') continue;
+      const obj = {};
+      for (let j = 0; j < headers.length; j++) {
+        let val = row[j];
+        if (val instanceof Date) {
+          val = val.toISOString();
+        }
+        obj[headers[j]] = val;
       }
-      obj[headers[j]] = val;
+      rows.push(obj);
     }
-    rows.push(obj);
+  }
+
+  if (!_bypassCache_) {
+    _reqTables_[sheetName] = rows;
+    try {
+      const raw = JSON.stringify(rows);
+      if (raw.length < 95000) {
+        CacheService.getScriptCache().put(SHEET_CACHE_PREFIX_ + sheetName, raw, SHEET_CACHE_TTL_SEC_);
+      }
+    } catch (e) {}
   }
   return rows;
 }
@@ -1817,9 +1867,14 @@ function escapeHtml_(str) {
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
+  const prevBypass = _bypassCache_;
+  _bypassCache_ = true;
+  _reqTables_ = {};
   try {
     return fn();
   } finally {
+    invalidateAllSheetCache_();
+    _bypassCache_ = prevBypass;
     lock.releaseLock();
   }
 }

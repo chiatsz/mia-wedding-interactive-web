@@ -7,6 +7,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23C993A0'/%3E%3Cstop offset='100%25' stop-color='%2389A7C2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' fill='%23FFFDFD' font-family='Georgia,serif'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <!-- 主字體為專案內嵌開源 Rounded Mgen+ (ラウンデッド ムゲンプラス)，搭配 M PLUS Rounded 1c / Huninn 作為極速預載與台灣缺字備援，Caveat 作為手繪英文點綴 -->
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Huninn&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
   <style>
@@ -2137,6 +2139,56 @@ body.mode-screen .role-pill-static {
     return base + file + (queryStr ? '?' + queryStr : '');
   }
 
+  function getCacheScope() {
+    return IS_GAS ? 'gas' : (getGasApiUrl() || 'demo');
+  }
+  function getSwrStorage(isSensitive) {
+    return isSensitive ? sessionStorage : localStorage;
+  }
+  function readSwrEntry(name, isSensitive) {
+    try {
+      const raw = getSwrStorage(isSensitive).getItem('wedding_swr_' + name + '_v3');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.scope !== getCacheScope()) return null;
+      if (Date.now() - Number(parsed.ts || 0) > 15 * 60 * 1000) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+  function writeSwr(name, data, isSensitive) {
+    try {
+      const store = getSwrStorage(isSensitive);
+      const payload = { scope: getCacheScope(), ts: Date.now(), data };
+      try {
+        store.setItem('wedding_swr_' + name + '_v3', JSON.stringify(payload));
+      } catch (quotaErr) {
+        // 若內含大量本機 base64 縮圖超出容量，僅快取精簡版本避免影響效能
+        const slim = JSON.parse(JSON.stringify(data));
+        if (slim && Array.isArray(slim.photos)) {
+          slim.photos = slim.photos.slice(0, 12).map(p => (p && typeof p.ThumbUrl === 'string' && p.ThumbUrl.startsWith('data:') && p.ThumbUrl.length > 20000) ? Object.assign({}, p, { ThumbUrl: '' }) : p);
+        }
+        store.setItem('wedding_swr_' + name + '_v3', JSON.stringify({ scope: getCacheScope(), ts: Date.now(), data: slim }));
+      }
+    } catch (e) {}
+  }
+  function clearSwr(name, isSensitive) {
+    try { getSwrStorage(isSensitive).removeItem('wedding_swr_' + name + '_v3'); } catch (e) {}
+  }
+  function clearAllSwr() {
+    ['bundle', 'screenFeed', 'brandSettings'].forEach(k => clearSwr(k, false));
+    ['adminData', 'receptionData', 'brideData'].forEach(k => clearSwr(k, true));
+  }
+  function applyBrandHeader(s) {
+    if (!s) return;
+    const c = document.getElementById('brandCouple');
+    const m = document.getElementById('brandMonogram');
+    const v = document.getElementById('brandVenue');
+    if (c && s.coupleNames) c.textContent = s.coupleNames;
+    if (m && s.coupleMonogram) m.textContent = s.coupleMonogram;
+    if (v && s.venueName) v.textContent = s.venueName + (s.weddingDate ? '・' + s.weddingDate : '');
+    writeSwr('brandSettings', { coupleNames: s.coupleNames, coupleMonogram: s.coupleMonogram, venueName: s.venueName, weddingDate: s.weddingDate }, false);
+  }
+
   const state = {
     view: 'guest',
     locked: false,
@@ -2165,6 +2217,7 @@ body.mode-screen .role-pill-static {
     danmakuTimer: null,
     pollTimer: null,
     spotlightTimer: null,
+    inFlight: {},
     boothFrame: 'champagne',
     boothCaption: 'Forever Begins Today',
     boothSourceImg: null,
@@ -2237,6 +2290,9 @@ body.mode-screen .role-pill-static {
     initWeddingPetals();
     document.getElementById('envBadge').textContent = IS_GAS ? 'GAS 內嵌連線' : getGasApiUrl() ? 'GAS API 即時連線' : '彩排互動預覽';
 
+    const cachedBrand = readSwrEntry('brandSettings', false);
+    if (cachedBrand && cachedBrand.data) applyBrandHeader(cachedBrand.data);
+
     const urlParams = new URLSearchParams(window.location.search);
     const boot = window.__WEDDING_BOOT__ || {};
     const bootView = (boot.initialView && !boot.initialView.includes('<?')) ? boot.initialView : '';
@@ -2269,36 +2325,79 @@ body.mode-screen .role-pill-static {
 
     if (syncChannel) {
       syncChannel.onmessage = () => {
-        if (state.view === 'screen') refreshBigScreen();
+        if (state.view === 'screen') refreshBigScreen(false);
         else if (state.view === 'bride' && state.passwords.bride) refreshBrideDashboard();
         else if (state.view === 'guest') refreshGuestBundle(true);
       };
     }
 
-    await refreshGuestBundle(false);
+    // 預先從 SWR 快取瞬間還原目前控台資料，不等 GAS 回應就立刻繪製畫面！
+    hydrateViewFromCache(state.view);
     switchView(state.view);
   }
 
+  function hydrateViewFromCache(viewName) {
+    if (viewName === 'guest' && !state.bundle) {
+      const c = readSwrEntry('bundle', false);
+      if (c && c.data) {
+        const sameGuest = !state.guestId || !c.data.currentGuest || c.data.currentGuest.GuestId === state.guestId;
+        if (sameGuest) state.bundle = c.data;
+      }
+    } else if (viewName === 'screen' && !state.screenFeed) {
+      const c = readSwrEntry('screenFeed', false);
+      if (c && c.data) state.screenFeed = c.data;
+    } else if (viewName === 'reception' && state.passwords.reception && !state.receptionData) {
+      const c = readSwrEntry('receptionData', true);
+      if (c && c.data) state.receptionData = c.data;
+    } else if (viewName === 'bride' && state.passwords.bride && !state.brideData) {
+      const c = readSwrEntry('brideData', true);
+      if (c && c.data) state.brideData = c.data;
+    } else if (viewName === 'admin' && state.passwords.admin && !state.adminData) {
+      const c = readSwrEntry('adminData', true);
+      if (c && c.data) state.adminData = c.data;
+    }
+  }
+
   async function refreshGuestBundle(silent) {
+    if (state.inFlight.bundle) return;
+    state.inFlight.bundle = true;
     try {
-      state.bundle = await callApi('getInitialBundle', state.guestId);
-      const s = state.bundle.settings;
-      document.getElementById('brandCouple').textContent = s.coupleNames;
-      document.getElementById('brandMonogram').textContent = s.coupleMonogram;
-      document.getElementById('brandVenue').textContent = s.venueName + (s.weddingDate ? '・' + s.weddingDate : '');
-      if (state.bundle.currentGuest) {
-        state.guestId = state.bundle.currentGuest.GuestId;
+      const bundle = await callApi('getInitialBundle', state.guestId);
+      state.bundle = bundle;
+      writeSwr('bundle', bundle, false);
+      applyBrandHeader(bundle.settings);
+      if (bundle.currentGuest) {
+        state.guestId = bundle.currentGuest.GuestId;
         localStorage.setItem('wedding_current_guest_id_v2', state.guestId);
       }
       if (!silent || state.view === 'guest') render();
     } catch (err) {
-      showToast('載入資料失敗：' + err.message, true);
+      if (!silent || !state.bundle) showToast('載入資料失敗：' + err.message, true);
+    } finally {
+      state.inFlight.bundle = false;
+    }
+  }
+
+  async function refreshGuestQuizOnly() {
+    if (state.inFlight.quiz || !state.bundle) return;
+    state.inFlight.quiz = true;
+    try {
+      const quiz = await callApi('getQuizStatus', state.guestId || '');
+      if (state.bundle && quiz) {
+        state.bundle.quiz = quiz;
+        writeSwr('bundle', state.bundle, false);
+        if (state.view === 'guest' && state.guestTab === 'quiz') render();
+      }
+    } catch (err) {
+    } finally {
+      state.inFlight.quiz = false;
     }
   }
 
   function switchView(nextView) {
     stopBackgroundTimers();
     state.view = nextView;
+    hydrateViewFromCache(nextView);
     document.body.classList.toggle('mode-screen', nextView === 'screen');
     document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.view === nextView));
     const root = document.getElementById('appRoot');
@@ -2308,18 +2407,26 @@ body.mode-screen .role-pill-static {
 
     if (nextView === 'screen') {
       refreshBigScreen(true);
-      state.pollTimer = setInterval(() => refreshBigScreen(false), 3000);
+      state.pollTimer = setInterval(() => { if (!document.hidden) refreshBigScreen(false); }, 4500);
     } else if (nextView === 'guest') {
+      refreshGuestBundle(Boolean(state.bundle));
+      let tick = 0;
       state.pollTimer = setInterval(() => {
-        if (state.guestTab === 'quiz' || state.guestTab === 'wall' || state.guestTab === 'quests') refreshGuestBundle(true);
-      }, 3500);
+        if (document.hidden) return;
+        tick++;
+        if (state.guestTab === 'quiz') refreshGuestQuizOnly();
+        else if ((state.guestTab === 'wall' || state.guestTab === 'quests') && tick % 3 === 0) refreshGuestBundle(true);
+      }, 4000);
     } else if (nextView === 'bride' && state.passwords.bride) {
-      refreshBrideDashboard();
-      state.pollTimer = setInterval(refreshBrideDashboard, 5000);
+      const cached = readSwrEntry('brideData', true);
+      if (!cached || Date.now() - cached.ts > 4000) refreshBrideDashboard();
+      state.pollTimer = setInterval(() => { if (!document.hidden) refreshBrideDashboard(); }, 8000);
     } else if (nextView === 'reception' && state.passwords.reception) {
-      refreshReception();
+      const cached = readSwrEntry('receptionData', true);
+      if (!cached || Date.now() - cached.ts > 4000) refreshReception();
     } else if (nextView === 'admin' && state.passwords.admin) {
-      refreshAdminOverview();
+      const cached = readSwrEntry('adminData', true);
+      if (!cached || Date.now() - cached.ts > 10000) refreshAdminOverview(true);
     }
   }
 
@@ -2331,7 +2438,7 @@ body.mode-screen .role-pill-static {
   }
 
   function render() {
-    if (!state.bundle) {
+    if (state.view === 'guest' && !state.bundle) {
       document.getElementById('appRoot').innerHTML = '<div class="card" style="text-align:center;padding:48px;">正在佈置張琮岱 ♥ 廖美雅的婚禮互動空間…</div>';
       return;
     }
@@ -3239,19 +3346,26 @@ body.mode-screen .role-pill-static {
   // 8. 紅毯大螢幕連動 (酒紅玫瑰金舞台 + 男女方聲勢大比拚專頁)
   // ==========================================================================
   async function refreshBigScreen(isFirst) {
+    if (state.inFlight.screen) return;
+    state.inFlight.screen = true;
     try {
       const feed = await callApi('getBigScreenFeed');
       const prevEmpty = state.seenCheckInTimes.size === 0;
       state.screenFeed = feed;
+      writeSwr('screenFeed', feed, false);
+      if (feed && feed.settings) applyBrandHeader(feed.settings);
       if (isFirst || prevEmpty) {
-        feed.recentCheckIns.forEach(c => state.seenCheckInTimes.add(c.GuestId + '@' + c.CheckInTime));
+        (feed.recentCheckIns || []).forEach(c => state.seenCheckInTimes.add(c.GuestId + '@' + c.CheckInTime));
       } else {
-        const newlyArrived = feed.recentCheckIns.find(c => !state.seenCheckInTimes.has(c.GuestId + '@' + c.CheckInTime));
-        feed.recentCheckIns.forEach(c => state.seenCheckInTimes.add(c.GuestId + '@' + c.CheckInTime));
+        const newlyArrived = (feed.recentCheckIns || []).find(c => !state.seenCheckInTimes.has(c.GuestId + '@' + c.CheckInTime));
+        (feed.recentCheckIns || []).forEach(c => state.seenCheckInTimes.add(c.GuestId + '@' + c.CheckInTime));
         if (newlyArrived) triggerWelcomeSpotlight(newlyArrived);
       }
       if (state.view === 'screen') renderBigScreenView();
-    } catch (err) {}
+    } catch (err) {
+    } finally {
+      state.inFlight.screen = false;
+    }
   }
 
   function triggerWelcomeSpotlight(guestObj) {
@@ -3278,7 +3392,7 @@ body.mode-screen .role-pill-static {
 
   function renderBigScreenView() {
     const root = document.getElementById('appRoot');
-    const feed = state.screenFeed || {
+    const feed = state.screenFeed || (state.bundle ? {
       settings: state.bundle.settings,
       checkedInCount: state.bundle.guests.filter(g => g.CheckedIn).length,
       totalGuestCount: state.bundle.guests.length,
@@ -3288,8 +3402,12 @@ body.mode-screen .role-pill-static {
       teamBattle: state.bundle.teamBattle,
       photos: state.bundle.photos,
       quiz: state.bundle.quiz
-    };
-    const tb = feed.teamBattle || state.bundle.teamBattle;
+    } : null);
+    if (!feed) {
+      root.innerHTML = '<div class="stage-card" style="text-align:center;padding:56px;color:#F2E4EC;">✨ 正在連線紅毯大螢幕即時動態…</div>';
+      return;
+    }
+    const tb = feed.teamBattle || (state.bundle && state.bundle.teamBattle);
     const mode = state.screenMode;
     let bodyHtml = '';
 
@@ -3519,13 +3637,20 @@ body.mode-screen .role-pill-static {
   // 9. 收禮桌防呆介面 + 新娘安心儀表板 + 主持人後台
   // ==========================================================================
   async function refreshReception() {
-    try { state.receptionData = await callApi('getReceptionData', state.passwords.reception); if (state.view === 'reception') renderReceptionView(); }
-    catch (err) {
+    if (!state.passwords.reception || state.inFlight.reception) return;
+    state.inFlight.reception = true;
+    try {
+      state.receptionData = await callApi('getReceptionData', state.passwords.reception);
+      writeSwr('receptionData', state.receptionData, true);
+      if (state.view === 'reception') renderReceptionView();
+    } catch (err) {
       if (String(err.message || '').includes('密碼')) {
-        state.passwords.reception = ''; state.receptionData = null; setSavedRolePwd('reception', '');
+        state.passwords.reception = ''; state.receptionData = null; setSavedRolePwd('reception', ''); clearSwr('receptionData', true);
         if (state.view === 'reception') renderReceptionView();
       }
       showToast(err.message, true);
+    } finally {
+      state.inFlight.reception = false;
     }
   }
 
@@ -3653,6 +3778,8 @@ body.mode-screen .role-pill-static {
         try {
           const res = await callApi('recordGift', { password: state.passwords.reception, guestId: f.selectedGuestId, guestName: name, amount: amt, method: f.method, isGroupGift: f.isGroupGift, groupMembers: f.groupMembers, needShipCake: f.needShipCake, cakeTaken: f.cakeTaken, staffName: f.staffName, note: f.note });
           state.receptionData = res.reception;
+          writeSwr('receptionData', state.receptionData, true);
+          clearSwr('brideData', true); clearSwr('adminData', true);
           Object.assign(f, { search: '', selectedGuestId: '', guestName: '', amount: '', isGroupGift: false, groupMembers: '', needShipCake: false, cakeTaken: true, note: '' });
           closeModal(); showToast(`已入帳：${name} ${fmtMoney(amt)}（${res.giftId}）`); renderReceptionView();
         } catch (err) { showToast(err.message, true); btn.disabled = false; btn.textContent = '✓ 確認收妥寫入'; }
@@ -3661,14 +3788,20 @@ body.mode-screen .role-pill-static {
   }
 
   async function refreshBrideDashboard() {
-    if (!state.passwords.bride) return;
-    try { state.brideData = await callApi('getBrideDashboardData', state.passwords.bride); if (state.view === 'bride') renderBrideView(); }
-    catch (err) {
+    if (!state.passwords.bride || state.inFlight.bride) return;
+    state.inFlight.bride = true;
+    try {
+      state.brideData = await callApi('getBrideDashboardData', state.passwords.bride);
+      writeSwr('brideData', state.brideData, true);
+      if (state.view === 'bride') renderBrideView();
+    } catch (err) {
       if (String(err.message || '').includes('密碼')) {
-        state.passwords.bride = ''; state.brideData = null; setSavedRolePwd('bride', '');
+        state.passwords.bride = ''; state.brideData = null; setSavedRolePwd('bride', ''); clearSwr('brideData', true);
         if (state.view === 'bride') renderBrideView();
       }
       showToast(err.message, true);
+    } finally {
+      state.inFlight.bride = false;
     }
   }
 
@@ -3721,29 +3854,35 @@ body.mode-screen .role-pill-static {
   // ==========================================================================
   // 10. 完整婚禮管理後台 (Back-Office Admin Console — 8 大管理分頁)
   // ==========================================================================
-  async function refreshAdminOverview() {
-    if (!state.passwords.admin) return;
+  async function refreshAdminOverview(silent) {
+    if (!state.passwords.admin || state.inFlight.admin) return;
+    state.inFlight.admin = true;
     try {
       state.adminData = await callApi('adminGetOverview', state.passwords.admin);
+      writeSwr('adminData', state.adminData, true);
       if (state.adminData && state.adminData.settings) {
-        const s = state.adminData.settings;
-        document.getElementById('brandCouple').textContent = s.coupleNames;
-        document.getElementById('brandMonogram').textContent = s.coupleMonogram;
-        document.getElementById('brandVenue').textContent = s.venueName + (s.weddingDate ? '・' + s.weddingDate : '');
+        applyBrandHeader(state.adminData.settings);
       }
       if (state.view === 'admin') renderAdminView();
     } catch (err) {
       if (String(err.message || '').includes('密碼')) {
-        state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', '');
+        state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', ''); clearSwr('adminData', true);
         if (state.view === 'admin') renderAdminView();
       }
-      showToast('後台資料載入失敗：' + err.message, true);
+      if (!silent || !state.adminData) showToast('後台資料載入失敗：' + err.message, true);
+    } finally {
+      state.inFlight.admin = false;
     }
   }
 
   function applyAdminOverview(res) {
-    if (res && res.overview) state.adminData = res.overview;
-    refreshGuestBundle(true);
+    if (res && res.overview) {
+      state.adminData = res.overview;
+      writeSwr('adminData', state.adminData, true);
+      if (state.adminData.settings) applyBrandHeader(state.adminData.settings);
+    }
+    clearSwr('bundle', false);
+    if (!state.locked) refreshGuestBundle(true);
     renderAdminView();
   }
 
@@ -3817,8 +3956,8 @@ body.mode-screen .role-pill-static {
       </div>
     `;
 
-    document.getElementById('adminRefreshBtn').onclick = () => { refreshAdminOverview(); showToast('已同步最新資料！'); };
-    document.getElementById('adminLogoutBtn').onclick = () => { state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', ''); render(); };
+    document.getElementById('adminRefreshBtn').onclick = () => { refreshAdminOverview(false); showToast('已同步最新資料！'); };
+    document.getElementById('adminLogoutBtn').onclick = () => { state.passwords.admin = ''; state.adminData = null; setSavedRolePwd('admin', ''); clearSwr('adminData', true); render(); };
     if (!state.adminMultiPage) {
       root.querySelectorAll('[data-atab]').forEach(btn => {
         btn.onclick = () => { state.adminTab = btn.dataset.atab; renderAdminView(); };
@@ -4391,7 +4530,9 @@ body.mode-screen .role-pill-static {
       btn.onclick = async () => {
         try {
           const res = await callApi('hostControlQuiz', { password: state.passwords.admin, action: btn.dataset.qact, questionIndex: btn.dataset.qidx ? Number(btn.dataset.qidx) : undefined });
-          state.adminData.quiz = res.quiz; state.bundle.quiz = res.quiz;
+          state.adminData.quiz = res.quiz;
+          writeSwr('adminData', state.adminData, true);
+          if (state.bundle) state.bundle.quiz = res.quiz;
           showToast('快問快答狀態已更新：' + res.quiz.state); renderAdminView();
         } catch (err) { showToast(err.message, true); }
       };
@@ -4714,9 +4855,9 @@ body.mode-screen .role-pill-static {
       const pwd = document.getElementById('rolePwdInput').value;
       const btn = document.getElementById('roleLoginBtn'); btn.disabled = true;
       try {
-        if (role === 'bride') { state.brideData = await callApi('getBrideDashboardData', pwd); state.passwords.bride = pwd; setSavedRolePwd('bride', pwd); state.pollTimer = setInterval(refreshBrideDashboard, 5000); }
-        else if (role === 'reception') { state.receptionData = await callApi('getReceptionData', pwd); state.passwords.reception = pwd; setSavedRolePwd('reception', pwd); }
-        else if (role === 'admin') { state.adminData = await callApi('adminGetOverview', pwd); state.passwords.admin = pwd; setSavedRolePwd('admin', pwd); }
+        if (role === 'bride') { state.brideData = await callApi('getBrideDashboardData', pwd); state.passwords.bride = pwd; setSavedRolePwd('bride', pwd); writeSwr('brideData', state.brideData, true); state.pollTimer = setInterval(() => { if (!document.hidden) refreshBrideDashboard(); }, 8000); }
+        else if (role === 'reception') { state.receptionData = await callApi('getReceptionData', pwd); state.passwords.reception = pwd; setSavedRolePwd('reception', pwd); writeSwr('receptionData', state.receptionData, true); }
+        else if (role === 'admin') { state.adminData = await callApi('adminGetOverview', pwd); state.passwords.admin = pwd; setSavedRolePwd('admin', pwd); writeSwr('adminData', state.adminData, true); if (state.adminData && state.adminData.settings) applyBrandHeader(state.adminData.settings); }
         showToast('驗證成功！'); render();
       } catch (err) { showToast(err.message || '密碼不正確', true); btn.disabled = false; }
     };
